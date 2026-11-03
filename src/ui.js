@@ -127,6 +127,10 @@ export class Hud {
     this.motherPanel = document.getElementById('motherPanel');
     this.motherBar = document.getElementById('motherBar');
     this.motherAlert = document.getElementById('motherAlert');
+    this.tideOverlay = document.getElementById('tideOverlay');
+    this.tideCount = document.getElementById('tideCount');
+    this.tideHint = document.getElementById('tideHint');
+    this.tideFlash = document.getElementById('tideFlash');
     this.tutorial = getTutorialGuide();
     this.messageTimer = 0;
     this.nextChapterButton = document.getElementById('nextChapterButton');
@@ -186,6 +190,7 @@ export class Hud {
     const visibleStatusText = this.game.spawnPauseTimer > 0 ? '' : statusText;
     this.hintLine.textContent = this.game.hint || pickupStatusText || visibleStatusText;
     this.updateMother();
+    this.updateTide();
     this.pause.classList.toggle('hidden', this.game.state !== 'paused');
   }
 
@@ -204,6 +209,33 @@ export class Hud {
     const hint = form === 'bird' ? '\u98db\u3093\u3067\u3044\u308c\u3070\u5730\u3092\u9019\u3046\u6ce2\u306f\u5c4a\u304b\u306a\u3044' : '\u9ce5\u5f62\u614b\u3067\u98db\u3079\u3070\u304b\u308f\u305b\u308b';
     this.showMessage(`WARNING\n\u6bcd\u5375\u306e\u885d\u6483\u6ce2\n${hint}`, seconds);
     this.centerMessage.classList.add('boss-warning');
+  }
+
+  // Countdown to the boss's great wave on water stages, with what the player should do right now.
+  updateTide() {
+    const tide = this.game.tide;
+    const active = this.game.state === 'playing' && tide?.state === 'warning';
+    this.tideOverlay?.classList.toggle('hidden', !active);
+    if (!active) return;
+    const player = this.game.player;
+    const safe = player.form === 'fish';
+    this.tideOverlay.classList.toggle('safe', safe);
+    this.tideCount.textContent = `WARNING  ${getBossName(this.game.stage)}の大波まで ${Math.max(0, tide.timer).toFixed(1)}`;
+    let hint;
+    if (safe) hint = '潜っている。このまま水の中にいれば当たらない';
+    else if (player.mp <= 5) hint = 'MPが足りず潜れない！ 衝撃に備えて';
+    else if (player.form === 'bird') hint = '人間に戻って水に入り、魚形態で潜れ';
+    else if (this.game.isWaterPosition(player.position)) hint = '今すぐ変身！ 魚形態で潜れば防げる';
+    else hint = '水に入って、魚形態で潜れば防げる';
+    this.tideHint.textContent = hint;
+  }
+
+  showTideFlash(strike) {
+    if (!this.tideFlash) return;
+    this.tideFlash.classList.remove('strike');
+    if (!strike) return;
+    void this.tideFlash.offsetWidth;
+    this.tideFlash.classList.add('strike');
   }
 
   nearestBossTarget() {

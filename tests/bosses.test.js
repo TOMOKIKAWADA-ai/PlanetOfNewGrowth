@@ -148,3 +148,38 @@ test('a tadpole line runs from the floodgate mother toward the player', async ()
   assert.deepEqual(points, [{ x: 3, z: 0 }, { x: 4.5, z: 0 }, { x: 6, z: 0 }]);
   assert.deepEqual(floodgateStreamPoints({ x: 2, z: 2 }, { x: 2, z: 2 }, 1, 3, 1).points, [{ x: 2, z: 5 }]);
 });
+
+test('on water stages the boss floods the whole map after a warning, and only fish form is safe', async () => {
+  const { createTideState, updateTide, tideHitsPlayer } = await import('../src/bosses.js');
+  const cfg = { firstDelay: 2, interval: 10, warning: 3, retryDelay: 1, shockwaveGap: 1 };
+  const tide = createTideState(cfg);
+  const open = { canStart: true, stunned: false };
+  assert.equal(updateTide(tide, 1.5, cfg, open), null);
+  assert.equal(updateTide(tide, 0.6, cfg, { canStart: false, stunned: false }), null, 'waits while blocked');
+  assert.equal(tide.timer, cfg.retryDelay);
+  assert.equal(updateTide(tide, 1, cfg, open), 'warn');
+  assert.equal(tide.state, 'warning');
+  assert.equal(updateTide(tide, 2.9, cfg, open), null);
+  assert.equal(updateTide(tide, 0.2, cfg, open), 'strike');
+  assert.deepEqual([tide.state, tide.timer, tide.strikes], ['idle', cfg.interval, 1]);
+
+  assert.equal(updateTide(tide, 10, cfg, open), 'warn');
+  assert.equal(updateTide(tide, 0.1, cfg, { canStart: true, stunned: true }), 'cancel', 'a surfaced floodgate mother calls it off');
+  assert.equal(tide.state, 'idle');
+  assert.equal(tide.strikes, 1);
+
+  assert.equal(tideHitsPlayer({ dead: false, form: 'fish' }), false);
+  assert.equal(tideHitsPlayer({ dead: false, form: 'human' }), true);
+  assert.equal(tideHitsPlayer({ dead: false, form: 'bird' }), true);
+});
+
+test('the great wave never builds while the mother egg is charging or just released its shockwave', async () => {
+  const { tideClearOfShockwave, BOSS_TYPES } = await import('../src/bosses.js');
+  const cfg = { warning: 3, shockwaveGap: 1 };
+  const mother = (shockwaveState, shockwaveTimer, type = BOSS_TYPES.thirstMother) => ({ bossType: type, shockwaveState, shockwaveTimer });
+  assert.equal(tideClearOfShockwave(mother('warning', 5), cfg, 10), false);
+  assert.equal(tideClearOfShockwave(mother('idle', 3.5), cfg, 10), false, 'shockwave would start during the warning');
+  assert.equal(tideClearOfShockwave(mother('idle', 9.5), cfg, 10), false, 'shockwave just went off');
+  assert.equal(tideClearOfShockwave(mother('idle', 6), cfg, 10), true);
+  assert.equal(tideClearOfShockwave(mother('idle', 0.5, BOSS_TYPES.floodgateMother), cfg, 10), true, 'no shockwave to avoid');
+});

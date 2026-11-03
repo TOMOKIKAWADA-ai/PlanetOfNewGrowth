@@ -16,7 +16,9 @@ import { ChapterRewards, Config, getChapterReward, getUpgrade } from './config.j
 import { Egg, Enemy, ExperienceOrb, installPickupModel, Player, Projectile } from './entities.js';
 import { InputState } from './input.js';
 import { clamp, horizontalDistanceSq, normalizeXZ, randomPointInCircle, randRange, TAU } from './math.js';
-import { floodgateStreamPoints, getBossName, getBossType, linkSwarm, swarmPositions } from './bosses.js';
+import {
+  createTideState, floodgateStreamPoints, getBossName, getBossType, linkSwarm, swarmPositions, tideClearOfShockwave, tideHitsPlayer, updateTide
+} from './bosses.js';
 import { PlayerTrail } from './footprints.js';
 import { ObjectPool } from './object-pool.js';
 import { SpatialGrid } from './spatial-grid.js';
@@ -436,6 +438,8 @@ class Game {
     this.floodgateHintShown = false;
     this.floodgateImmuneHintTimer = 0;
     this.floodgateStats = { bites: 0, surfaces: 0, streams: 0, tadpoles: 0 };
+    this.tide = null;
+    this.tideStats = { warnings: 0, strikes: 0, dodged: 0, cancelled: 0 };
     const footprintCfg = Config.enemy.footprint;
     this.footprintsActive = footprintCfg.enabled && this.stageId >= footprintCfg.fromChapter;
     this.playerTrail = this.footprintsActive ? new PlayerTrail(footprintCfg.trailSeconds, footprintCfg.trailSampleInterval) : null;
@@ -1371,6 +1375,7 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
       if (this.playerTrail) this.updatePlayerTrail(dt);
       for (const egg of this.eggs) egg.update(dt);
       for (const mother of this.bossEggs) mother.update(dt);
+      this.updateBossTide(dt);
       for (const enemy of this.enemies) enemy.update(dt);
       this.enemyGrid.rebuild(this.enemies);
       for (const projectile of this.projectiles) projectile.update(dt);
@@ -2493,6 +2498,131 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
       this.floodgateStats.tadpoles += 1;
     }
     this.spawnRingEffect(mother.position, 3.2, 0x5fd0ff, 0.55, 0.45);
+  }
+
+  // Great wave (src/bosses.js updateTide): on water stages the boss floods the whole map after a countdown.
+  // Only a player swimming in fish form is safe.
+  updateBossTide(dt) {
+    const cfg = Config.boss.tide;
+    const mother = this.motherEgg;
+    if (!cfg.enabled || !this.isWaterStage || !mother || mother.dead) return;
+    this.tide ??= createTideState(cfg);
+    const stunned = mother.floodgate?.state === 'surfaced';
+    const canStart = tideClearOfShockwave(mother, cfg, Config.egg.motherShockwaveInterval);
+    const event = updateTide(this.tide, dt, cfg, { canStart, stunned });
+    if (event === 'warn') this.onTideWarning(mother, cfg.warning);
+    else if (event === 'strike') this.onTideStrike(mother, cfg.damage);
+    else if (event === 'cancel') this.onTideCancel(mother);
+  }
+
+  onTideWarning(mother, seconds) {
+    this.tideStats.warnings += 1;
+    this.playSfx('motherCharge', { volume: 0.95, cooldown: 0.4 });
+    this.spawnRingEffect(mother.position, 7, 0x5fd0ff, 0.85, 0.8);
+    this.spawnTideWarning(seconds);
+  }
+
+  onTideCancel(mother) {
+    this.tideStats.cancelled += 1;
+    this.hud.showTideFlash(false);
+    this.showMessage(`${getBossName(this.stage)}が浮上して、大波が止まった`, 1.6);
+  }
+
+  onTideStrike(mother, damage) {
+    this.tideStats.strikes += 1;
+    this.playSfx('motherRelease', { volume: 1, cooldown: 0.4 });
+    this.spawnTideWave(mother.position);
+    this.hud.showTideFlash(true);
+    const player = this.player;
+    if (!player || player.dead) return;
+    if (!tideHitsPlayer(player)) {
+      this.tideStats.dodged += 1;
+      this.spawnRingEffect(player.position, 3.2, 0xbff4ff, 0.72, 0.4);
+      this.showMessage('潜って大波をやり過ごした', 1.3);
+      this.shake = Math.max(this.shake, 0.3);
+      return;
+    }
+    player.takeDamage(damage, { ignoreInvincibility: true });
+    this.spawnParticleBurst(player.position, 40, 0xbff4ff, 3.2, 0.6);
+    this.shake = Math.max(this.shake, 0.8);
+  }
+
+  // The map's edge glows while the wave builds; a ring at the player's feet closes to nothing when it breaks,
+  // shown only while the player is not swimming in fish form.
+  spawnTideWarning(duration) {
+    const segments = Config.performance.effectSegments * 2;
+    const edgeMaterial = new THREE.MeshBasicMaterial({
+      color: 0x5fd0ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false
+    });
+    const edge = new THREE.Mesh(new THREE.RingGeometry(Config.map.radius - 2.4, Config.map.radius, segments), edgeMaterial);
+    edge.rotation.x = -Math.PI / 2;
+    edge.position.y = 0.2;
+    const closingMaterial = new THREE.MeshBasicMaterial({
+      color: 0x7fe2ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false
+    });
+    const closing = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, segments), closingMaterial);
+    closing.rotation.x = -Math.PI / 2;
+    closing.renderOrder = 7;
+    const group = new THREE.Group();
+    group.add(edge, closing);
+    this.scene.add(group);
+    const player = this.player;
+    const tide = this.tide;
+    this.effects.push({
+      object: group,
+      life: duration,
+      duration,
+      update(effect, dt) {
+        effect.life -= dt;
+        // Called off (the floodgate mother surfaced): fade out at once.
+        if (tide.state !== 'warning') effect.life = Math.min(effect.life, 0);
+        const t = clamp(1 - effect.life / effect.duration, 0, 1);
+        const fadeIn = Math.min(1, t / 0.1);
+        edgeMaterial.opacity = (0.35 + Math.sin(t * Math.PI * 14) * 0.2 + t * 0.3) * fadeIn;
+        edge.scale.setScalar(1 - t * 0.04);
+        const threatened = player && !player.dead && tideHitsPlayer(player);
+        closing.visible = threatened;
+        if (!threatened) return;
+        closing.position.set(player.position.x, 0.22, player.position.z);
+        closing.scale.setScalar(Math.max(0.05, 3.4 * (1 - t)));
+        closingMaterial.opacity = 0.9 * fadeIn;
+      }
+    });
+  }
+
+  // The wave breaking: a blue ring sweeps from the boss across the whole map.
+  spawnTideWave(position) {
+    const texture = this.motherShockwaveTexture;
+    const range = Config.map.radius * 2.1;
+    const duration = 0.9;
+    const material = new THREE.MeshBasicMaterial({
+      map: texture ?? null,
+      color: 0x6fdcff,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false
+    });
+    const mesh = new THREE.Mesh(texture?.image ? new THREE.PlaneGeometry(2, 2) : new THREE.RingGeometry(0.9, 1, 96), material);
+    mesh.name = 'BossTideWave';
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(position.x, 0.26, position.z);
+    mesh.renderOrder = 7;
+    this.scene.add(mesh);
+    this.effects.push({
+      object: mesh,
+      life: duration,
+      duration,
+      update(effect, dt) {
+        effect.life -= dt;
+        const t = clamp(1 - effect.life / effect.duration, 0, 1);
+        mesh.scale.setScalar(Math.max(0.1, range * (1 - (1 - t) ** 2)));
+        material.opacity = 0.9 * Math.max(0, 1 - Math.max(0, t - 0.6) / 0.4);
+      }
+    });
+    this.spawnRingEffect(position, 9, 0xffffff, 0.8, 0.5);
+    this.spawnParticleBurst(position, 90, 0x9fe8ff, 7, 0.8, 0.85);
   }
 
   // Swarm mother (src/bosses.js): three sisters around the chosen spot, each with hpShare of the stage's mother HP,

@@ -6,7 +6,7 @@
 //   node scripts/bot-play.mjs --runs 1 --stage 3 --start 170 --record promo/YYYY-MM-DD/raw
 //
 // --record <dir> (backlog B6-1) plays in real time, saves a WebM per run to <dir> and an events JSON
-// (mother egg, bursts, dives, shockwave dodges, mimic stuns, crier cries, hand grabs) with offsets into the video, for scripts/promo/cut-highlights.mjs.
+// (mother egg, bursts, dives, shockwave dodges, great waves, mimic stuns, crier cries, hand grabs) with offsets into the video, for scripts/promo/cut-highlights.mjs.
 //
 // Env: PLAYWRIGHT_MODULE (path to playwright), BOT_TEST_URL, BOT_TEST_BROWSER (default msedge).
 import { createRequire } from 'node:module';
@@ -90,6 +90,11 @@ function installBot({ speed, seed, dodge, shake, realtime, startAt }) {
     mark('handGrab');
     return onPlayerGrabbed.apply(this, args);
   };
+  const onTideStrike = game.onTideStrike;
+  game.onTideStrike = function (...args) {
+    mark('tide', { dodged: player.form === 'fish' });
+    return onTideStrike.apply(this, args);
+  };
   const onPlayerStunned = game.onPlayerStunned;
   game.onPlayerStunned = function (...args) {
     mark('mimicStun');
@@ -106,10 +111,32 @@ function installBot({ speed, seed, dodge, shake, realtime, startAt }) {
     pendingRelease = action;
   };
 
+  // The boss's great wave on water stages: during the warning, head for the nearest water and dive as a fish.
+  const tideWarning = () => game.tide?.state === 'warning';
+  function nearestWater() {
+    const p = player.position;
+    for (let r = 1.5; r <= 30; r += 1.5) {
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2;
+        const point = { x: p.x + Math.sin(a) * r, y: 0, z: p.z + Math.cos(a) * r };
+        if (Math.hypot(point.x, point.z) < Config.map.radius - 3 && game.isWaterPosition(point)) return point;
+      }
+    }
+    return null;
+  }
+
   function steer() {
     const p = player.position;
     let mx = 0;
     let mz = 0;
+    if (tideWarning() && player.form === 'human' && !game.isWaterPosition(p)) {
+      const water = nearestWater();
+      if (water) {
+        const d = Math.hypot(water.x - p.x, water.z - p.z) || 1;
+        input.setTouchMovement((water.x - p.x) / d, (water.z - p.z) / d);
+        return;
+      }
+    }
     for (const enemy of game.enemies) {
       if (enemy.dead) continue;
       const dx = p.x - enemy.position.x;
@@ -178,6 +205,14 @@ function installBot({ speed, seed, dodge, shake, realtime, startAt }) {
         < (Config.egg.motherShockwaveRange + 2) ** 2;
     const flood = mother?.floodgate;
     const nearMother = mother && (mother.position.x - player.position.x) ** 2 + (mother.position.z - player.position.z) ** 2 < 49;
+    if (tideWarning()) {
+      if (player.form === 'bird' && player.diveState === 'ready') press('transform');
+      else if (player.form === 'human' && game.isWaterPosition(player.position) && player.mp > 5) {
+        stats.transforms++;
+        press('transform');
+      }
+      return;
+    }
     if (player.form === 'human') {
       if (flood?.state === 'submerged' && nearMother && game.isWaterPosition(player.position) && player.mp > 8) {
         stats.transforms++;
@@ -284,6 +319,7 @@ function summarize(game, stats) {
     criers: game.crierStats?.spawned ? { ...game.crierStats } : null,
     hands: game.handStats?.spawned ? { ...game.handStats, heldSeconds: Math.round(game.handStats.heldSeconds * 10) / 10 } : null,
     swarm: game.motherEgg?.swarm ? { downs: game.motherEgg.swarm.downs, revives: game.motherEgg.swarm.revives } : null,
+    tide: game.tideStats?.warnings ? { ...game.tideStats } : null,
     floodgate: game.floodgateStats?.streams || game.floodgateStats?.bites ? { ...game.floodgateStats } : null,
     maxEggs: stats.maxEggs,
     maxEnemies: stats.maxEnemies,
@@ -332,7 +368,7 @@ try {
     result.seed = seedBase + run;
     result.errors = errors;
     results.push(result);
-    console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs}, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
+    console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.tide ? `tides ${result.tide.strikes} dodged ${result.tide.dodged} cancelled ${result.tide.cancelled}, ` : ''}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs}, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
     if (run === 0) await page.screenshot({ path: 'tmp/bot/last-run.png' }).catch(() => {});
     const video = page.video();
     await context.close();

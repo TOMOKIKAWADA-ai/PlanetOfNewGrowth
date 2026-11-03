@@ -315,6 +315,19 @@ export const Config = {
     // A sister brought to 0 only falls down; unless the rest fall within reviveSeconds she stands up again with
     // reviveHpRatio of her HP. Only one standing sister at a time charges the shockwave, taking turns.
     // Set chapter 4's boss to 'motherEgg' to remove it.
+    // On water stages (chapters 3, 5, 6) every boss also raises a great wave over the whole map every interval
+    // seconds after a warning seconds countdown. Only a player swimming in fish form is safe; anything else takes
+    // damage. It waits shockwaveGap seconds around the mother's ground shockwave so the two never overlap, and a
+    // floodgate mother that surfaces (stunned) calls it off. enabled: false removes it.
+    tide: {
+      enabled: true,
+      firstDelay: 14,
+      interval: 26,
+      warning: 3.6,
+      retryDelay: 1.5,
+      shockwaveGap: 1.2,
+      damage: 40
+    },
     swarmMother: {
       count: 3,
       spread: 6.5,
