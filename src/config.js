@@ -157,10 +157,17 @@ export const Config = {
     birdBoundaryTurnRate: Math.PI * 1.2,
     humanRegenMp: 6,
     birdMpCost: 14,
+    // Fish form swims forward on its own like the bird and turns toward the stick at fishTurnRate (tighter than the
+    // bird). Land fishShoreLookahead ahead turns it back toward open water at fishShoreTurnRate, and it never swims
+    // onto land. An egg eaten as a fish restores fishFeedMpRatio of max MP (the bird's feedMpRatio is less).
     fishSpeed: 8.4,
+    fishTurnRate: Math.PI * 1.7,
+    fishShoreTurnRate: Math.PI * 2.2,
+    fishShoreLookahead: 1.8,
     fishMpCost: 9,
     fishEggRange: 3.2,
     fishBiteCooldown: 0.34,
+    fishFeedMpRatio: 0.2,
     radius: 0.72,
     invincibleAfterBird: 1.2,
     phaseAfterBird: 1.2,

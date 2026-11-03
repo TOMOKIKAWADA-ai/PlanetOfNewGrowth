@@ -1255,16 +1255,21 @@ export class Player {
     const grabSlow = this.grabbedBy ? Config.enemy.hand.grabSlow : 1;
     const speed = (this.form === 'bird' ? this.birdSpeed : this.form === 'fish' ? Config.player.fishSpeed : this.humanSpeed) * boost * grabSlow;
     const diveLocked = this.form === 'bird' && (this.diveState === 'warning' || this.diveState === 'dive');
+    const fish = this.form === 'fish';
 
-    if (this.form === 'bird') {
+    // Bird and fish both keep moving forward; the stick only turns them (the fish more sharply).
+    if (this.form === 'bird' || fish) {
       if (hasMovementInput) {
         const targetAngle = Math.atan2(tempVec.x, tempVec.z);
-        const maxTurn = Config.player.birdTurnRate * dt;
+        const maxTurn = (fish ? Config.player.fishTurnRate : Config.player.birdTurnRate) * dt;
         this.faceAngle += clamp(signedAngleDifference(targetAngle, this.faceAngle), -maxTurn, maxTurn);
       }
+      if (fish) this.steerAwayFromShore(dt);
       this.moveAngle = this.faceAngle;
 
-      if (!diveLocked) {
+      if (fish) {
+        this.swimForward(speed * dt);
+      } else if (!diveLocked) {
         tempVec2.set(Math.sin(this.faceAngle), 0, Math.cos(this.faceAngle));
         this.position.x += tempVec2.x * speed * dt;
         this.position.z += tempVec2.z * speed * dt;
@@ -1303,6 +1308,40 @@ export class Player {
     this.group.position.y = this.visualHeight;
   }
 
+  // Fish form: with land just ahead, turn toward the nearest heading that stays in the water.
+  steerAwayFromShore(dt) {
+    const lookahead = Config.player.fishShoreLookahead;
+    if (this.isWaterAhead(this.faceAngle, lookahead)) return;
+    for (let step = 1; step <= 6; step++) {
+      const offset = step * Math.PI / 6;
+      for (const sign of [1, -1]) {
+        const angle = this.faceAngle + offset * sign;
+        if (!this.isWaterAhead(angle, lookahead)) continue;
+        const maxTurn = Config.player.fishShoreTurnRate * dt;
+        this.faceAngle += clamp(offset * sign, -maxTurn, maxTurn);
+        return;
+      }
+    }
+  }
+
+  isWaterAhead(angle, distance) {
+    tempVec2.set(this.position.x + Math.sin(angle) * distance, 0, this.position.z + Math.cos(angle) * distance);
+    return this.game.isWaterPosition(tempVec2);
+  }
+
+  // Fish form never swims onto land: it slides along the shore on one axis, or waits for the turn above.
+  swimForward(distance) {
+    const dx = Math.sin(this.faceAngle) * distance;
+    const dz = Math.cos(this.faceAngle) * distance;
+    for (const [x, z] of [[dx, dz], [dx, 0], [0, dz]]) {
+      tempVec2.set(this.position.x + x, 0, this.position.z + z);
+      if (!this.game.isWaterPosition(tempVec2)) continue;
+      this.position.x = tempVec2.x;
+      this.position.z = tempVec2.z;
+      return;
+    }
+  }
+
   updateFormResources(dt) {
     if (this.form === 'human') {
       this.mp = clamp(this.mp + this.humanRegenMp * dt, 0, this.maxMp);
@@ -1333,6 +1372,7 @@ export class Player {
     if (!target || !target.aquatic) return;
     this.faceAngle = angleToXZ(this.position, target.position);
     target.takeDamage(target.hp + 1, 'fishBite');
+    this.mp = clamp(this.mp + this.maxMp * Config.player.fishFeedMpRatio, 0, this.maxMp);
     this.specialTimer = Config.player.fishBiteCooldown;
     this.game.spawnDiveImpact(target.position);
   }
