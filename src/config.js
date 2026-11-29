@@ -418,6 +418,9 @@ export const Config = {
   // Per-boss tuning (src/bosses.js). Chapter 5's thirst mother tethers nearby eggs and heals by the eggs still alive
   // when the drain ends; breaking them first (bird dive on land, fish bite in water) denies the heal. Set the stage's boss to 'motherEgg' to remove it.
   boss: {
+    // 2026-11-29 A54（自分で決めた）: 衝撃波の警告に、ほかの知らせと同じくボスの名前（getBossName）を出す。
+    // false か ?warningName=0 で、どのボスでも「母卵の衝撃波」
+    warningUsesBossName: true,
     thirstMother: {
       firstDelay: 7,
       interval: 12,
@@ -490,7 +493,9 @@ export const Config = {
       spread: 6.5,
       hpShare: 0.3, // 2026-11-16 0.45 → 0.3
       // 2026-11-16 ユーザー「bot がクリアできるくらいまで」: 起き上がりまで 10 → 25 秒、起き上がりの HP 0.6 → 0.3
-      reviveSeconds: 25,
+      // 2026-11-29 A55（自分で決めた）: 25 秒ではボス戦のほぼ全体より長く、起き上がりが見えない（ボット 12 戦で 3 回）。
+      // 15 秒ならボット 4/6 勝で「まとめて落とさないと戻る」が見える。?swarmRevive=25 で元の秒
+      reviveSeconds: 15,
       reviveHpRatio: 0.3,
       handoverDelay: 3,
       // 彼岸花の体（Tripo）を地面から浮かせる高さ。倒れている間は地面まで沈む

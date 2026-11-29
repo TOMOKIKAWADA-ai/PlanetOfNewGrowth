@@ -308,7 +308,14 @@ export class Hud {
 
   showBossWarning(seconds, form = 'human') {
     const hint = form === 'bird' ? '\u98db\u3093\u3067\u3044\u308c\u3070\u5730\u3092\u9019\u3046\u6ce2\u306f\u5c4a\u304b\u306a\u3044' : '\u9ce5\u5f62\u614b\u3067\u98db\u3079\u3070\u304b\u308f\u305b\u308b';
-    this.showMessage(`WARNING\n\u6bcd\u5375\u306e\u885d\u6483\u6ce2\n${hint}`, seconds, MessagePriority.warning, 'boss-warning');
+    this.showMessage(`WARNING\n${this.bossWarningName()}\u306e\u885d\u6483\u6ce2\n${hint}`, seconds, MessagePriority.warning, 'boss-warning');
+  }
+
+  // A54: \u885d\u6483\u6ce2\u3092\u51fa\u3059\u30dc\u30b9\u306e\u540d\u524d\u3002Config.boss.warningUsesBossName\uff08URL ?warningName=0\uff09\u304c false \u306a\u3089\u3001\u3069\u306e\u30dc\u30b9\u3067\u3082\u300c\u6bcd\u5375\u300d
+  bossWarningName() {
+    const fromUrl = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('warningName');
+    const useName = fromUrl === null ? Config.boss?.warningUsesBossName !== false : fromUrl !== '0';
+    return useName ? getBossName(this.game?.stage) : '\u6bcd\u5375';
   }
 
   nearestBossTarget() {
