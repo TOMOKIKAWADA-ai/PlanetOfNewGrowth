@@ -18,6 +18,7 @@ import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.j
 import { VineWarning, createVineEnemyModel } from './vines.js';
 import { advanceFootprint } from './footprints.js';
 import { fullWaterScale } from './synergies.js';
+import { launchVelocity, stepLaunch } from './burstLaunch.js';
 
 // 狙えるボスの体（群れの母は倒れていない姉妹だけ）。ゲーム全体なしのテストでは motherEgg だけを見る。
 function bossTargets(game) {
@@ -194,6 +195,8 @@ const PLAYER_VISUALS = {
 const forward = new THREE.Vector3();
 const tempVec = new THREE.Vector3();
 const tempVec2 = new THREE.Vector3();
+const HEAVY_LAUNCH_TYPES = new Set(['spawner', 'guardian', 'frog', 'crier', 'shadow']);
+const burstLaunchAllowed = () => typeof window === 'undefined' || new URLSearchParams(window.location.search).get('burstLaunch') !== '0';
 const poseEuler = new THREE.Euler();
 const poseQuat = new THREE.Quaternion();
 // 縛り蔓に捕まったときのもがき（Player.applyStrugglePose）。体の向きを基準にした軸: 左が +X、上が +Y、前が +Z。
@@ -3456,6 +3459,70 @@ export class Enemy {
     if (this.modelAnimationTimer === 0) this.playModelAnimation(this.modelBaseAnimation);
   }
 
+  // バーストで倒した敵: バーストの元から遠ざかる向きに吹っ飛び、回りながら一度はねて、地面に沈む（src/burstLaunch.js）
+  spawnLaunchedCorpse() {
+    const cfg = Config.enemy.burstLaunch;
+    if (!cfg?.enabled || !burstLaunchAllowed()) return false;
+    const game = this.game;
+    if (!game.scene || !game.effects || (game.launchedCorpseCount ?? 0) >= cfg.maxActive) return false;
+    const root = this.getModelAnimationRoot();
+    if (!this.model || !root?.visible) return false;
+    const heavy = HEAVY_LAUNCH_TYPES.has(this.type);
+    const corpse = new THREE.Group();
+    corpse.name = `EnemyLaunched_${this.type}`;
+    corpse.position.set(this.position.x, 0, this.position.z);
+    // 体の真ん中あたりを軸に回す。浮いていた敵は、浮いていた高さから飛ばす
+    const pivot = new THREE.Group();
+    pivot.position.y = cfg.pivotHeight;
+    this.model.position.y -= cfg.pivotHeight;
+    const hoverHeight = root.userData.hoverHeight ?? 0;
+    root.position.y -= hoverHeight;
+    pivot.add(this.model);
+    corpse.add(pivot);
+    game.scene.add(corpse);
+    if (this.beam) this.beam.visible = false;
+    if (this.modelActions.die) this.playModelAnimation('die', 0.04);
+    else if (this.modelActions.hit) this.playModelAnimation('hit', 0.04);
+    const mixer = this.modelMixer;
+    const velocity = launchVelocity({ from: this.lastHitFrom, to: this.position, cfg, heavy });
+    const state = { x: corpse.position.x, y: hoverHeight, z: corpse.position.z, vx: velocity.x, vy: velocity.y, vz: velocity.z, bounces: 0, landed: false };
+    const axis = new THREE.Vector3(velocity.z, 0, -velocity.x).normalize();
+    let spin = randRange(cfg.spinMin, cfg.spinMax) * (heavy ? cfg.heavyScale : 1);
+    let angle = 0;
+    let landedTime = 0;
+    let done = false;
+    game.launchedCorpseCount = (game.launchedCorpseCount ?? 0) + 1;
+    // 敵モデルはジオメトリとマテリアルをテンプレートと共有しているので破棄しない
+    game.effects.push({
+      object: corpse,
+      life: cfg.maxSeconds,
+      duration: cfg.maxSeconds,
+      dispose: false,
+      update(effect, dt) {
+        effect.life -= dt;
+        mixer?.update(dt);
+        const bouncesBefore = state.bounces;
+        stepLaunch(state, dt, cfg);
+        if (state.bounces > bouncesBefore) spin *= cfg.bounce;
+        if (state.landed) landedTime += dt;
+        else angle += spin * dt;
+        pivot.quaternion.setFromAxisAngle(axis, angle);
+        let sink = 0;
+        if (state.landed && landedTime > cfg.lingerSeconds) {
+          const t = clamp((landedTime - cfg.lingerSeconds) / cfg.sinkSeconds, 0, 1);
+          sink = t * t * cfg.sinkDepth;
+          if (t >= 1) effect.life = 0;
+        }
+        corpse.position.set(state.x, state.y - sink, state.z);
+        if (effect.life <= 0 && !done) {
+          done = true;
+          game.launchedCorpseCount = Math.max(0, (game.launchedCorpseCount ?? 1) - 1);
+        }
+      }
+    });
+    return true;
+  }
+
   spawnDeathCorpse() {
     const dieAction = this.modelActions.die;
     const root = this.getModelAnimationRoot();
@@ -4094,6 +4161,7 @@ export class Enemy {
     if (!burstReward && this.burstImmuneTimer > 0) return;
     if (this.type === 'shadow' && !this.shadowCanBeHit()) return;
     this.hp -= amount;
+    if (origin?.isVector3) (this.lastHitFrom ??= new THREE.Vector3()).copy(origin);
     this.game.spawnHitSpark(this.position, this.type === 'spawner' ? 0xffe36c : 0xffffff);
     if (origin) {
       normalizeXZ(tempVec2, this.position.x - origin.x, this.position.z - origin.z);
@@ -4114,7 +4182,7 @@ export class Enemy {
     this.object.visible = false;
     this.removeVineWarning();
     this.vineParts?.bud?.material.dispose();
-    if (reward) this.spawnDeathCorpse();
+    if (reward && !(burstReward === false && this.spawnLaunchedCorpse())) this.spawnDeathCorpse();
     if (reward) {
       this.game.playSfx('enemyDie', { volume: 0.72, cooldown: 0.035 });
       this.game.playEnemyCry?.(this.type);

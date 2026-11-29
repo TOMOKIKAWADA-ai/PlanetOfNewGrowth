@@ -5,7 +5,7 @@ import { Config } from '../src/config.js';
 import { ENEMY_CRY_FAMILIES, enemyCryKey } from '../src/enemyCries.js';
 
 test('every enemy type in Config has a cry family', () => {
-  const types = Object.keys(Config.enemy).filter((key) => key !== 'animation');
+  const types = Object.keys(Config.enemy).filter((key) => typeof Config.enemy[key]?.hp === 'number');
   for (const type of types) assert.match(enemyCryKey(type) ?? '', /^cry[A-Z]/, type);
 });
 

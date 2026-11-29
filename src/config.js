@@ -612,6 +612,32 @@ export const Config = {
       corpseSinkSeconds: 0.5,
       corpseSinkDepth: 0.7
     },
+    // 2026-11-29「バーストで敵を倒したら吹っ飛ぶようにする」: an enemy killed by a burst skill is thrown away from the
+    // burst (the player, or the slash point), tumbles, bounces once and sinks (src/burstLaunch.js).
+    // false or ?burstLaunch=0 = the enemy dies in place, as before.
+    burstLaunch: {
+      enabled: true,
+      speedMin: 10,
+      speedMax: 14,
+      upMin: 10,
+      upMax: 13,
+      gravity: 30,
+      // Share of the speed kept by the one bounce.
+      bounce: 0.3,
+      // Turns per second while flying (radians), slowed by the bounce.
+      spinMin: 9,
+      spinMax: 15,
+      // Height of the point the body spins around.
+      pivotHeight: 0.6,
+      // Big enemies (spawner, guardian, frog, crier, shadow) fly lower, shorter and spin slower.
+      heavyScale: 0.65,
+      lingerSeconds: 0.3,
+      sinkSeconds: 0.45,
+      sinkDepth: 0.8,
+      maxSeconds: 3,
+      // More flying bodies than this at once die in place instead (a big burst can kill dozens).
+      maxActive: 40
+    },
     chaser: { hp: 28, speed: 3.32, damage: 12, xp: 5, walkAnimationSpeed: 2.2 },
     shooter: {
       hp: 24,
