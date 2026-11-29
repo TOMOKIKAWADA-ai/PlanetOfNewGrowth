@@ -10,6 +10,7 @@ export const BOSS_TYPES = Object.freeze({
     id: 'motherEgg',
     // 出撃前の孵化予報（src/forecast.js）に出す一言。
     forecast: '動かない。地面を走る衝撃波は、鳥形態で浮けば当たらない',
+    shockwave: true,
     update(egg, dt) {
       egg.updateMotherShockwave(dt);
     }
@@ -22,6 +23,7 @@ export const BOSS_TYPES = Object.freeze({
     // 薔薇の繭。骨が無いので母卵と同じように拍動する
     bodyKey: 'thirstMotherBody',
     forecast: '周りの卵を吸って回復する。光の管でつながった卵を、鳥や魚で先に食べよう',
+    shockwave: true,
     update(egg, dt) {
       egg.updateMotherShockwave(dt);
       updateThirstDrain(egg, dt);
@@ -73,6 +75,7 @@ export const BOSS_TYPES = Object.freeze({
     ringScale: 1.1,
     forecast: `光の糸でつながった三つ子。1体だけ倒しても、${Config.boss.swarmMother.reviveSeconds}秒以内に残りを倒さないと起き上がる`,
     spawnCount: Config.boss.swarmMother.count,
+    shockwave: true,
     update(egg, dt) {
       updateSwarmMember(egg, dt);
     },
@@ -588,4 +591,46 @@ export function shadowMirrorStep(mirror, playerForm, dt, delay = Config.enemy.sh
 // 逆の形態のときだけ傷つく（同じ形態のときは、こちらを傷つけられる）。
 export function shadowVulnerable(shadowForm, playerForm) {
   return shadowForm !== shadowFormOf(playerForm);
+}
+
+// 水のステージのボス共通の大波（マップ全体）。魚形態で潜っていれば当たらない。それ以外はどこにいても当たる。
+// idle →（間隔が来て canStart のとき。だめなら retryDelay 後にもう一度）→ warning →（warning 秒）→ 大波 → idle
+// 予告中に stunned（水門の母の浮上など）になったら取りやめる。戻り値は 'warn' / 'strike' / 'cancel' / null。
+export function updateTide(tide, dt, cfg, { canStart, stunned }) {
+  if (tide.state === 'warning' && stunned) {
+    tide.state = 'idle';
+    tide.timer = cfg.retryDelay;
+    return 'cancel';
+  }
+  tide.timer -= dt;
+  if (tide.timer > 0) return null;
+  if (tide.state === 'warning') {
+    tide.state = 'idle';
+    tide.timer = cfg.interval;
+    tide.strikes += 1;
+    return 'strike';
+  }
+  if (!canStart || stunned) {
+    tide.timer = cfg.retryDelay;
+    return null;
+  }
+  tide.state = 'warning';
+  tide.timer = cfg.warning;
+  return 'warn';
+}
+
+export function createTideState(cfg) {
+  return { state: 'idle', timer: cfg.firstDelay, strikes: 0 };
+}
+
+export function tideHitsPlayer(player) {
+  return !player.dead && player.form !== 'fish';
+}
+
+// 母卵の衝撃波（予告から着弾まで）と大波の予告が重ならないか。衝撃波を出さないボスはいつでもよい。
+export function tideClearOfShockwave(mother, cfg, shockwaveInterval) {
+  if (!mother.bossType?.shockwave) return true;
+  if (mother.shockwaveState === 'warning') return false;
+  return mother.shockwaveTimer > cfg.warning + cfg.shockwaveGap
+    && mother.shockwaveTimer < shockwaveInterval - cfg.shockwaveGap;
 }

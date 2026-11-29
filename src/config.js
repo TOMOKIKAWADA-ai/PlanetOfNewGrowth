@@ -310,10 +310,17 @@ export const Config = {
     // 鳥形態で毎秒減る MP。2026-11-19 ユーザー「鳥形態をあまり使っていないように見える」「鳥のMPを見直して」で 14 → 10
     // （14 だと満タンからでも 7 秒ほどで落ちる）。14 で元どおり。
     birdMpCost: 10,
+    // Fish form swims forward on its own like the bird and turns toward the stick at fishTurnRate (tighter than the
+    // bird). Land fishShoreLookahead ahead turns it back toward open water at fishShoreTurnRate, and it never swims
+    // onto land. An egg eaten as a fish restores fishFeedMpRatio of max MP (the bird's feedMpRatio is less).
     fishSpeed: 8.4,
+    fishTurnRate: Math.PI * 1.7,
+    fishShoreTurnRate: Math.PI * 2.2,
+    fishShoreLookahead: 1.8,
     fishMpCost: 9,
     fishEggRange: 3.2,
     fishBiteCooldown: 0.34,
+    fishFeedMpRatio: 0.2,
     radius: 0.72,
     invincibleAfterBird: 1.2,
     phaseAfterBird: 1.2,
@@ -488,6 +495,19 @@ export const Config = {
     // A sister brought to 0 only falls down; unless the rest fall within reviveSeconds she stands up again with
     // reviveHpRatio of her HP. Only one standing sister at a time charges the shockwave, taking turns.
     // Set chapter 4's boss to 'motherEgg' to remove it.
+    // On water stages (chapters 3, 5, 6) every boss also raises a great wave over the whole map every interval
+    // seconds after a warning seconds countdown. Only a player swimming in fish form is safe; anything else takes
+    // damage. It waits shockwaveGap seconds around the mother's ground shockwave so the two never overlap, and a
+    // floodgate mother that surfaces (stunned) calls it off. enabled: false removes it.
+    tide: {
+      enabled: true,
+      firstDelay: 14,
+      interval: 26,
+      warning: 3.6,
+      retryDelay: 1.5,
+      shockwaveGap: 1.2,
+      damage: 40
+    },
     swarmMother: {
       count: 3,
       spread: 6.5,
