@@ -32,7 +32,11 @@ const FILE_ROLES = {
   fish_bite: 'action', shell_crack: 'action', swarm_rise: 'big', swarmbird_alert: 'action',
   egg_hatch: 'frequent', boss_warning: 'big', time_warning: 'action',
   burst_pre: 'big', burst_fire: 'big', burst_spread: 'big', tsukimi_burst: 'big', kiichigo_burst: 'big',
-  level_up: 'big', mother_charge: 'big', mother_release: 'big', mother_impact: 'big'
+  level_up: 'big', mother_charge: 'big', mother_release: 'big', mother_impact: 'big',
+  // 2026-11-29 enemy death cries (Magnific / ElevenLabs). They play on top of enemy_die, so they stay quiet.
+  enemy_cry_chaser: 'frequent', enemy_cry_shooter: 'frequent', enemy_cry_guardian: 'frequent', enemy_cry_spawner: 'action',
+  enemy_cry_sniper: 'frequent', enemy_cry_flyer: 'frequent', enemy_cry_frog: 'frequent', enemy_cry_water: 'frequent',
+  enemy_cry_plant: 'frequent', enemy_cry_ghost: 'frequent'
 };
 
 function findFfmpeg() {

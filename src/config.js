@@ -186,6 +186,12 @@ export const Config = {
     eggHatchSfxRange: 24,
     // Seconds left on the clock when the time warning sounds, if the boss still stands (0 = never).
     timeWarningSeconds: 30,
+    // 2026-11-29「magnific で　elevenslabで敵の鳴き声を作って」: a death cry for each enemy family, on top of enemy_die
+    // (src/enemyCries.js). false or ?enemyCries=0 = no cries, as before.
+    enemyCries: true,
+    enemyCryVolume: 0.6,
+    // Seconds before the same family can cry again (many enemies die at once in a burst).
+    enemyCryCooldown: 0.22,
     // Effect files with loudness matched by role (assets/audio/sfx-normalized, 2026-11-01). false = original files.
     normalizedSfx: true,
     // One-liners added 2026-10-30 when the boss appears, on level-up and at one minute left (false = none, as before).

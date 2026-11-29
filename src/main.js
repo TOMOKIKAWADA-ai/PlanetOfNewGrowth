@@ -7,6 +7,7 @@ import { CameraRig } from './camera-rig.js';
 import { getCharacterPortrait } from './character-portraits.js';
 import { StoryPlayer } from './story.js';
 import { battleTrackKey, MusicPlayer, storyTrackKey } from './music.js';
+import { enemyCryKey } from './enemyCries.js';
 import { buildForecast, ForecastCard } from './forecast.js';
 import { PROLOGUE, createBriefing, createAftermath } from './story-data.js';
 import {
@@ -160,7 +161,18 @@ const SFX_FILES = {
   timeWarning: 'time_warning',
   swarmbirdAlert: 'swarmbird_alert',
   menuCursor: 'menu_cursor',
-  textAdvance: 'text_advance'
+  textAdvance: 'text_advance',
+  // Enemy death cries by family (2026-11-29, Magnific / ElevenLabs). src/enemyCries.js maps enemy types to these.
+  cryChaser: 'enemy_cry_chaser',
+  cryShooter: 'enemy_cry_shooter',
+  cryGuardian: 'enemy_cry_guardian',
+  crySpawner: 'enemy_cry_spawner',
+  crySniper: 'enemy_cry_sniper',
+  cryFlyer: 'enemy_cry_flyer',
+  cryFrog: 'enemy_cry_frog',
+  cryWater: 'enemy_cry_water',
+  cryPlant: 'enemy_cry_plant',
+  cryGhost: 'enemy_cry_ghost'
 };
 const SFX_ORIGINAL_URLS = import.meta.glob('../assets/audio/sfx/*.wav', { eager: true, query: '?url', import: 'default' });
 const SFX_NORMALIZED_URLS = import.meta.glob('../assets/audio/sfx-normalized/*.wav', { eager: true, query: '?url', import: 'default' });
@@ -168,6 +180,8 @@ const SFX_URLS = Object.fromEntries(Object.entries(SFX_FILES).map(([name, file])
   name,
   (Config.audio.normalizedSfx && SFX_NORMALIZED_URLS[`../assets/audio/sfx-normalized/${file}.wav`]) || SFX_ORIGINAL_URLS[`../assets/audio/sfx/${file}.wav`]
 ]));
+// ?enemyCries=0 turns the death cries off for one session without touching Config.
+const ENEMY_CRIES_ON = Config.audio.enemyCries && new URLSearchParams(window.location.search).get('enemyCries') !== '0';
 const VOICE_URLS = {
   tsukimi: {
     hit: [
@@ -4155,6 +4169,14 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
       }
     }
     return voices;
+  }
+
+  // An enemy's death cry on top of the enemy_die pop. Each family has its own cooldown so a crowd does not drown the mix.
+  playEnemyCry(type) {
+    if (!ENEMY_CRIES_ON) return;
+    const key = enemyCryKey(type);
+    if (!key) return;
+    this.playSfx(key, { volume: Config.audio.enemyCryVolume, cooldown: Config.audio.enemyCryCooldown });
   }
 
   playSfx(name, options = {}) {

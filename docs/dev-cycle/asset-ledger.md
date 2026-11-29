@@ -670,3 +670,25 @@ Tripo で作り直す案（B1-1）は残す。手作りで足りるかは、遊�
 後処理（FFmpeg 8.1）: ループの切れ目が聞こえないよう、曲の終わりの消えていく部分（2〜7 秒）を切り、最後の 3 秒を曲の頭の 3 秒と重ねた（`atrim` ＋ `acrossfade`。ファイルは元の 3 秒目から始まる）。ラウドネスは前の `bgm.mp3`（-13.5 LUFS）に合わせて -14 LUFS、会話の曲だけ -16 LUFS、真のピーク -1.5 dB。エンディングはループさせず、終わりの無音を切って 2 秒で消えるようにした。
 組み込み: `src/music.js`（`MusicPlayer`、場面が変わると 1.2 秒で入れ替わる）、`Config.audio.bgmSet`（false か URL の `?bgmSet=0` で、前の `bgm.mp3` を戦闘中だけ鳴らす元の形に戻る）。
 ライセンス: Magnific の有料プランで生成（前の `bgm.mp3` と同じ扱い。FAQ では生成した曲の権利は利用者が持ち、有料プランは商用利用可）。
+
+## 2026-11-29 敵の鳴き声 10 種（受け取り用のチャット、ユーザー「magnific で　elevenslabで敵の鳴き声を作って」）
+ツール: Magnific の効果音生成（ElevenLabs、`audio_sfx_generate`）。1 種類につき 3 本（`variations: 3`）、長さ 2 秒（産卵獣だけ 3 秒）。30 本で 315 クレジット（2 秒 1 本 10、3 秒 1 本 15）。残り約 236,800。
+元のファイル 30 本と周波数の絵（`spec/grid.png`）: `assets_src/magnific/2026-11-29-enemy-cries/`（git 対象外。Magnific の Personal プロジェクトにも残る）。
+選び方: 耳では聞いていない。周波数の絵と長さで、終わりが切れずに一声で収まるもの・音の芯がはっきりしたものを選んだ。
+
+| ファイル | 鳴く敵 | 採用した本 | プロンプト（要約） | 長さ |
+|---|---|---|---|---|
+| `enemy_cry_chaser.wav` | 突進（`chaser`） | 3 本目 | 小さな肉の生き物の、湿った高い悲鳴が詰まって途切れる | 0.9 秒 |
+| `enemy_cry_shooter.wav` | 射撃（`shooter`） | 3 本目 | 膨らんだ吐き出す生き物の、泡立つ喉のゲコッという声 | 1.3 秒 |
+| `enemy_cry_guardian.wav` | 守護者（`guardian`）・割れ殻（`splitshell`） | 2 本目 | 大きな甲殻獣の低いうめきと、最後に殻の割れる音 | 1.5 秒 |
+| `enemy_cry_spawner.wav` | 産卵獣（`spawner`）・鳴き（`crier`） | 3 本目 | 大きな卵を産む生き物の、沈んで泡になる長いうめき | 2.4 秒 |
+| `enemy_cry_sniper.wav` | スナイパー（`sniper`、白骨のトンボ人形） | 2 本目 | 大きな虫の、乾いたガラガラとカチカチ鳴る断末魔 | 1.3 秒 |
+| `enemy_cry_flyer.wav` | 飛ぶ敵（`dragonfly`）・群れ鳥（`swarmbird`） | 3 本目 | コウモリのような翼の獣の鋭い悲鳴と、最後の羽ばたき | 1.15 秒 |
+| `enemy_cry_frog.wav` | 跳ねる敵（`frog`、葉を背負った甲殻獣） | 2 本目 | カエルのような低い鳴き声と、硬い殻がつぶれる音 | 1.4 秒 |
+| `enemy_cry_water.wav` | オタマジャクシ（`tadpole`）・ヤゴ（`dragonflyLarva`） | 2 本目 | 小さな水の生き物の、泡の混じった短いキュッという声 | 1.1 秒 |
+| `enemy_cry_plant.wav` | 縛り蔓（`vine`）・吸水根（`rootsucker`） | 2 本目 | トゲのツタの植物がしおれる、木のきしみと乾いたシュー | 1.3 秒 |
+| `enemy_cry_ghost.wav` | 手（`hand`）・足跡（`footprint`）・影法師（`shadow`） | 1 本目 | 影の生き物の、うつろな息のうめきがささやきに消える | 1.5 秒 |
+
+後処理（FFmpeg 8.1）: 頭の無音を切り、無音が始まる所か上の長さで切って、終わりに 0.22 秒のフェードアウト。44.1 kHz ステレオの wav にして `assets/audio/sfx/` に置き、`normalize-sfx.mjs` で `sfx-normalized/` にそろえた（産卵獣は action の -15 LUFS、ほかは frequent の -18 LUFS）。
+組み込み: `src/enemyCries.js`（敵の種類 → 鳴き声）。敵が倒れたとき、いつもの `enemy_die` に重ねて鳴る（音量 `Config.audio.enemyCryVolume` 0.6、同じ種類の鳴き声は `enemyCryCooldown` 0.22 秒あけて、バーストでまとめて倒しても重なりすぎないようにした）。`Config.audio.enemyCries`（false か URL の `?enemyCries=0`）で前のとおり鳴き声なしに戻る。
+ライセンス: Magnific の有料プランで生成（BGM と同じ扱い）。
