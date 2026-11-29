@@ -654,17 +654,18 @@ Tripo で作り直す案（B1-1）は残す。手作りで足りるかは、遊�
 
 ## 2026-11-29 場面ごとの BGM 6 曲（受け取り用のチャット、ユーザー「magnificMCPにはつなげられる？これでBGMも作ってもらいたい」）
 ツール: **Magnific MCP**（claude.ai のコネクタ、mcp.magnific.com）の `audio_music_generate`、モデル **Google Lyria 3 Pro**（長さはモデルが決める。1 曲 160 クレジット）。Premium（有料）プラン。生成物は Magnific の Personal プロジェクトにも残る。
-1 回目（ゲーム音楽らしい版）を作ったあと、ユーザー「ちょっとゲーム音楽的すぎるかな？AOR・ブルーアイドソウル的な雰囲気を加えたい」で 6 曲とも作り直し、**2 回目（AOR 版）を採用**。2 回で 12 曲・1,920 クレジット。
-元のファイル: `D:/0001_App_Dev/search_survive/assets_src/magnific/2026-11-29-bgm/v2-aor/`（採用）、`v1-game/`（不採用、1 回目）。assets_src は git に入らない。
+1 回目（ゲーム音楽らしい版）→ 2 回目（ユーザー「ちょっとゲーム音楽的すぎるかな？AOR・ブルーアイドソウル的な雰囲気を加えたい」）→ 3 回目（ユーザー「やっぱり、BGMはテクノとスムースジャズっぽい感じで。」）と作り直し、**3 回目（テクノ＋スムースジャズ版）を採用**。3 回で 18 曲＋規制で止まった 1 回、2,880 クレジット。
+元のファイル: `D:/0001_App_Dev/search_survive/assets_src/magnific/2026-11-29-bgm/v3-techno-jazz/`（採用）、`v2-aor/`・`v1-game/`（不採用）。assets_src は git に入らない。
+会話の曲は 1 本目の指示（"downtempo smooth jazz with a light minimal techno pulse… for quiet story dialogue scenes"）が Magnific の規制チェックで止まったので、言い方を変えて作り直した（クレジットは止まった分もかかった可能性あり）。
 
 | ファイル | 場面 | Magnific の曲名 | 指示の要点（英語で指定） |
 |---|---|---|---|
-| `assets/audio/bgm/title.mp3` | タイトル・キャラクター選択 | Duskway | 70〜80 年代の AOR／ブルーアイドソウル、92 BPM、ローズ、コーラスのかかったクリーンギター、サックスの旋律、少しの謎 |
-| `assets/audio/bgm/story.mp3` | 会話（プロローグ・出撃前・帰還後） | Daydreamer | 静かなブルーアイドソウルのバラード、72 BPM、ローズ、ブラシのドラム、文字の邪魔をしない |
-| `assets/audio/bgm/battle-land.mp3` | 草原の章の戦闘 | Conquering Sunlit Meadows | AOR ロック＋ソウルのグルーヴ、124 BPM、ファンキーなギター、ブラス |
-| `assets/audio/bgm/battle-water.mp3` | 水の章の戦闘 | Flooded Tower at Midnight | 80 年代の夜のドライブ風 AOR、112 BPM、シンセベース、FM のベル、サックス |
-| `assets/audio/bgm/boss.mp3` | ボスが出てから | Titan's Heartbeat | AOR ハードロック＋ソウルのホーン、138 BPM、歪んだギター、ハモンド |
-| `assets/audio/bgm/ending.mp3` | 最終章の帰還後（エンディング） | Lotus Bloom at Dawn | ブルーアイドソウル／AOR のバラード、76 BPM、ストリングス、サックスのソロ |
+| `assets/audio/bgm/title.mp3` | タイトル・キャラクター選択 | Dancing Through Dusk Shadows | ディープテクノ＋スムースジャズ、118 BPM、柔らかい 4 つ打ち、ローズのテンションコード、サックスの旋律 |
+| `assets/audio/bgm/story.mp3` | 会話（プロローグ・出撃前・帰還後） | Saxilence | 落ち着いたスムースジャズに柔らかい電子のビート、90 BPM、エレピ、サックス |
+| `assets/audio/bgm/battle-land.mp3` | 草原の章の戦闘 | Meadow Mayhem at High Noon | ドライブするテクノ、128 BPM、アシッドのベース、ローズのセブンスのスタブ、アルトサックスのリフ |
+| `assets/audio/bgm/battle-water.mp3` | 水の章の戦闘 | Glass Storm | ダブテクノ、124 BPM、こだまする和音、水っぽいディレイ、ミュートトランペットかサックス |
+| `assets/audio/bgm/boss.mp3` | ボスが出てから | Eggstravaganza | ピークタイムのテクノ＋ジャズフュージョン、134 BPM、歪んだアシッドベース、激しいサックス |
+| `assets/audio/bgm/ending.mp3` | 最終章の帰還後（エンディング） | Lotus Dreams | スムースジャズ＋穏やかなディープハウス、100 BPM、ストリングス、サックスのソロ |
 
 後処理（FFmpeg 8.1）: ループの切れ目が聞こえないよう、曲の終わりの消えていく部分（2〜7 秒）を切り、最後の 3 秒を曲の頭の 3 秒と重ねた（`atrim` ＋ `acrossfade`。ファイルは元の 3 秒目から始まる）。ラウドネスは前の `bgm.mp3`（-13.5 LUFS）に合わせて -14 LUFS、会話の曲だけ -16 LUFS、真のピーク -1.5 dB。エンディングはループさせず、終わりの無音を切って 2 秒で消えるようにした。
 組み込み: `src/music.js`（`MusicPlayer`、場面が変わると 1.2 秒で入れ替わる）、`Config.audio.bgmSet`（false か URL の `?bgmSet=0` で、前の `bgm.mp3` を戦闘中だけ鳴らす元の形に戻る）。

@@ -162,7 +162,7 @@ export const Config = {
   audio: {
     bgmVolume: 0.42,
     // 2026-11-29「magnificMCP…これでBGMも作ってもらいたい」: a track for each scene (title, story, land battle,
-    // water battle, boss, ending), made with Magnific (Google Lyria 3 Pro). Second take after「ゲーム音楽的すぎるかな？AOR・ブルーアイドソウル的な雰囲気を加えたい」. false or ?bgmSet=0 = the single bgm.mp3, battle only.
+    // water battle, boss, ending), made with Magnific (Google Lyria 3 Pro). Third take, techno + smooth jazz: 「やっぱり、BGMはテクノとスムースジャズっぽい感じで。」 (earlier AOR / game-score takes are in assets_src). false or ?bgmSet=0 = the single bgm.mp3, battle only.
     bgmSet: true,
     // Seconds to fade from one scene's track to the next.
     bgmFadeSeconds: 1.2,
