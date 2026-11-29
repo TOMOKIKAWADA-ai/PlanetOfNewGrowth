@@ -1656,7 +1656,7 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
       }
       this.updateDeathBlackout(dt);
       if (this.deathTimer <= 0) {
-        this.finish(false, 'HP reached 0');
+        this.finish(false, 'HPが尽きました');
         this.input.endFrame();
         return;
       }
@@ -2281,7 +2281,7 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
   findEggsInRadius(position, radius, includeMother = false) {
     this.scratchEggs.length = 0;
     const radiusSq = radius * radius;
-    for (const egg of this.eggs) if (!egg.dead && horizontalDistanceSq(position, egg.position) <= radiusSq) this.scratchEggs.push(egg);
+    for (const egg of this.eggs) if (!egg.dead && !egg.aquatic && horizontalDistanceSq(position, egg.position) <= radiusSq) this.scratchEggs.push(egg);
     if (includeMother) {
       for (const mother of this.getBossTargets()) if (horizontalDistanceSq(position, mother.position) <= radiusSq) this.scratchEggs.push(mother);
     }
@@ -2460,11 +2460,12 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
 
   onEggDestroyed(egg, source) {
     this.scene.remove(egg.object);
+    egg.dispose();
     if (egg.isMother) {
       this.playSfx('eggBreak', { volume: 0.9 });
       if (Config.audio.bossDownVoice) this.playVoice('bossDown', { volume: 0.95 });
       this.spawnBurstEffect(egg.position, 9, 0xffd56b);
-      this.finish(true, 'Mother egg destroyed');
+      this.finish(true, `${getBossName(this.stage)}を破壊しました`);
       return;
     }
     this.eggsDestroyed += 1;
@@ -2586,6 +2587,7 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       if (this.enemies[i].dead) {
         this.scene.remove(this.enemies[i].object);
+        this.enemies[i].dispose();
         this.enemies.splice(i, 1);
       }
     }
