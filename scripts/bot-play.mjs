@@ -49,8 +49,9 @@ const thirstDeny = args.thirst === '1';
 const fly = args.fly !== '0';
 // --pursuerTiming 1 (A22, 2026-11-24): against chapter 2's pursuer, keep pursuerFar away while its shell is closed
 // (clearing the crowd and eggs) and close in to pursuerNear only while it lays (shell open). Bird dives on it also wait
-// for the open shell. Off by default so the numbers stay comparable with older runs.
-const pursuerTiming = args.pursuerTiming === '1';
+// for the open shell. On by default since 2026-11-30 (A51); --pursuerTiming 0 gives the older behaviour for comparing
+// with chapter 2 numbers from before that day. Only chapter 2's boss has a pursuit, so other chapters are unaffected.
+const pursuerTiming = args.pursuerTiming !== '0';
 const pursuerFar = Number(args.pursuerFar ?? 9);
 const pursuerNear = Number(args.pursuerNear ?? 4);
 const pursuerRush = Number(args.pursuerRush ?? 4);
@@ -646,7 +647,8 @@ try {
       const response = await route.fetch();
       await route.fulfill({ response, body: await response.text() + '\nwindow.__botTest = { get game() { return activeGame; }, input: appInput, Config };' });
     });
-    await page.goto(baseURL);
+    // 2026-11-30: the scene BGM set made the first load slower, and the default 30 s sometimes ran out mid-batch.
+    await page.goto(baseURL, { timeout: 120000 });
     await page.locator('#titleStartButton').click();
     await page.locator('[data-action="skip"]').click();
     if (stageId !== 1) {

@@ -646,6 +646,9 @@ class Game {
     this.handsActive = Config.enemy.hand.enabled && this.stageId >= Config.enemy.hand.fromChapter;
     this.handHintShown = false;
     this.handStats = { spawned: 0, windups: 0, misses: 0, grabs: 0, shaken: 0, timeouts: 0, freed: 0, heldSeconds: 0 };
+    // ?motherHpScale=1.33 で、この章のボスの HP 倍率（src/campaign.js の motherHpScale）を変えて比べられる（A45）
+    const motherHpScaleFromUrl = Number(new URLSearchParams(window.location.search).get('motherHpScale'));
+    this.motherHpScale = motherHpScaleFromUrl > 0 ? motherHpScaleFromUrl : this.stage.motherHpScale;
     // ?swarmRevive=10&swarmReviveHp=0.6 で、群れの母の起き上がりまでの秒と HP の割合（A29）を変えて比べられる
     const swarmReviveFromUrl = Number(new URLSearchParams(window.location.search).get('swarmRevive'));
     if (swarmReviveFromUrl > 0) Config.boss.swarmMother.reviveSeconds = swarmReviveFromUrl;
@@ -1852,7 +1855,7 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
       this.spawnSwarmMother(position, bossType.spawnCount);
     } else {
       const mother = this.spawnEgg(position, true);
-      mother.maxHp *= this.stage.motherHpScale;
+      mother.maxHp *= this.motherHpScale;
       mother.hp = mother.maxHp;
     }
     this.spawnBurstEffect(this.motherEgg?.position ?? position, 7, 0xff8b52);
@@ -3313,7 +3316,7 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
       (point) => Math.hypot(point.x, point.z) > limit || this.isBlockedByBuilding(point, 3));
     const members = points.map((point) => {
       const mother = this.spawnEgg(new THREE.Vector3(point.x, 0, point.z), true);
-      mother.maxHp *= this.stage.motherHpScale * cfg.hpShare;
+      mother.maxHp *= this.motherHpScale * cfg.hpShare;
       mother.hp = mother.maxHp;
       return mother;
     });
@@ -3333,12 +3336,12 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
     // could not be dodged there: put the core on land where every petal also stands on land, as far from the player as possible.
     if (this.isWaterStage) center = this.findLotusCenter(cfg, rotation, blocked) ?? center;
     const core = this.spawnEgg(center.clone(), true);
-    core.maxHp *= this.stage.motherHpScale * cfg.coreHpShare;
+    core.maxHp *= this.motherHpScale * cfg.coreHpShare;
     core.hp = core.maxHp;
     const points = swarmPositions(center, cfg.petalCount, cfg.petalSpread, rotation, blocked);
     const petals = points.map((point) => {
       const petal = this.spawnEgg(new THREE.Vector3(point.x, 0, point.z), true);
-      petal.maxHp *= this.stage.motherHpScale * cfg.petalHpShare;
+      petal.maxHp *= this.motherHpScale * cfg.petalHpShare;
       petal.hp = petal.maxHp;
       petal.baseModelScale.multiplyScalar(cfg.petalScale);
       petal.ring.scale.setScalar(cfg.petalScale + 0.1);
