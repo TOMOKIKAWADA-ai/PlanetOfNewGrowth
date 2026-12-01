@@ -3993,7 +3993,7 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
   }
 
   // B3-10 (2026-11-27): one line when hits keep coming (hurtStreakHits hits within hurtStreakWindow seconds), in place
-  // of that hit's cry. Off until the lines are approved; ?hurtStreakVoice=1 turns it on to listen.
+  // of that hit's cry. On since 2026-12-01 (decided in the daily cycle); ?hurtStreakVoice=0 turns it off.
   tryHurtStreakVoice() {
     if (this._hurtStreakVoiceEnabled === undefined) {
       const fromUrl = new URLSearchParams(window.location.search).get('hurtStreakVoice');
@@ -4008,27 +4008,50 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
     if (this.elapsed - (this.lastHurtStreakVoiceAt ?? -Infinity) < hurtStreakVoiceCooldown) return false;
     this.lastHurtStreakVoiceAt = this.elapsed;
     hits.length = 0;
-    this.playVoice('hurtStreak', { volume: 0.9 });
+    this.playVoice('hurtStreak', { volume: 0.9, hold: true });
     return true;
   }
 
-  // B3-10: one line when the burst becomes ready (gauge full and off cooldown). Off until the lines are approved;
-  // ?burstReadyVoice=1 turns it on to listen.
+  // B3-10: one line when the burst becomes ready (gauge full and off cooldown). On since 2026-12-01;
+  // ?burstReadyVoice=0 turns it off.
   updateBurstReadyVoice() {
     const player = this.player;
     if (!player || player.dead) return;
     const ready = player.burst >= Config.player.burstMax && player.burstCooldownTimer <= 0;
     const wasReady = this.wasBurstReady;
     this.wasBurstReady = ready;
-    if (!ready || wasReady !== false) return;
+    if (!ready) {
+      this.burstReadyVoiceWaitUntil = null;
+      return;
+    }
+    // Became ready this frame, or still waiting (2026-12-01) for another line (level up, boss cue...) to finish.
+    if (wasReady === false) this.burstReadyVoiceWaitUntil = this.elapsed + (Config.audio.burstReadyVoiceWait ?? 0);
+    if (this.burstReadyVoiceWaitUntil == null || this.elapsed > this.burstReadyVoiceWaitUntil) return;
     if (this._burstReadyVoiceEnabled === undefined) {
       const fromUrl = new URLSearchParams(window.location.search).get('burstReadyVoice');
       this._burstReadyVoiceEnabled = fromUrl === null ? Boolean(Config.audio.burstReadyVoice) : fromUrl !== '0';
     }
-    if (!this._burstReadyVoiceEnabled) return;
-    if (this.elapsed - (this.lastBurstReadyVoiceAt ?? -Infinity) < Config.audio.burstReadyVoiceCooldown) return;
+    if (!this._burstReadyVoiceEnabled) {
+      this.burstReadyVoiceWaitUntil = null;
+      return;
+    }
+    if (this.elapsed - (this.lastBurstReadyVoiceAt ?? -Infinity) < Config.audio.burstReadyVoiceCooldown) {
+      this.burstReadyVoiceWaitUntil = null;
+      return;
+    }
+    if (this.voiceOverlapGuard && this.elapsed - (this.lastLineVoiceAt ?? -Infinity) < Config.audio.voiceLineGap) return;
+    this.burstReadyVoiceWaitUntil = null;
     this.lastBurstReadyVoiceAt = this.elapsed;
-    this.playVoice('burstReady', { volume: 0.85 });
+    this.playVoice('burstReady', { volume: 0.85, hold: true });
+  }
+
+  // B3-10 (2026-12-01): Config.audio.voiceOverlapGuard, ?voiceGuard=0 turns it off.
+  get voiceOverlapGuard() {
+    if (this._voiceOverlapGuard === undefined) {
+      const fromUrl = new URLSearchParams(window.location.search).get('voiceGuard');
+      this._voiceOverlapGuard = fromUrl === null ? Boolean(Config.audio.voiceOverlapGuard) : fromUrl !== '0';
+    }
+    return this._voiceOverlapGuard;
   }
 
   onEnemyKilled() {
@@ -4211,6 +4234,17 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
   playVoice(eventName, options = {}) {
     const list = this.voices?.[this.characterId]?.[eventName];
     if (!list?.length) return;
+    // B3-10 (2026-12-01): keep the burst-ready / hurt-streak lines from being talked over (Config.audio.voiceOverlapGuard).
+    // The burst-ready line is the least important one: any other line (burst, level up, boss cue...) cuts it short.
+    const held = this.heldVoice;
+    if (held && this.voiceOverlapGuard) {
+      if (held.audio.paused || held.audio.ended) this.heldVoice = null;
+      else if (eventName === 'hit' && held.event === 'hurtStreak') return;
+      else if (eventName !== 'hit' && held.event === 'burstReady') {
+        held.audio.pause();
+        this.heldVoice = null;
+      }
+    }
     const cooldownKey = `voice:${this.characterId}:${eventName}`;
     const cooldown = options.cooldown ?? 0;
     const lastPlayed = this.sfxLastPlayed.get(cooldownKey) ?? -Infinity;
@@ -4231,6 +4265,8 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
           if (audio !== base) this.activeSfx.delete(audio);
         });
       }
+      if (eventName !== 'hit') this.lastLineVoiceAt = this.elapsed;
+      if (options.hold) this.heldVoice = { audio, event: eventName };
       return audio;
     } catch {
       // Voice playback can be blocked before the first user gesture.

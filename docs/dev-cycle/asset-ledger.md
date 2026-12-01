@@ -596,7 +596,7 @@ Tripo で作り直す案（B1-1）は残す。手作りで足りるかは、遊�
 | `assets/audio/voice/akame/burst_ready_01.mp3` | ……いける。 | 低く短く、自分に言うようにつぶやく | 2801 | 1802 は「生きる」、1803 は「行けよ」と聞き取られた。192Hz（手本 189〜276）。0.42 秒 |
 | `assets/audio/voice/kiichigo/burst_ready_01.mp3` | よーし、たまった！ | 軽い調子で明るく短く | 3802 | 3 本とも「たまった」が「黙った／止まった」と聞き取られる（音が近い）。3801・3803 は後ろに短い余分な音のかたまり。3802 は音のかたまりが 2 つだけ。548Hz で高め（はしゃいだ声）。1.92 秒 |
 
-組み込み: `src/main.js` の `voices` に `burstReady`、`updateBurstReadyVoice()`（ゲージが満タンで再使用の待ちが無くなった瞬間、戦闘時間 30 秒に 1 回まで）。**台詞の承認待ちなので `Config.audio.burstReadyVoice: false`（鳴らない）**。URL の `?burstReadyVoice=1` で鳴らして試せる。
+組み込み: `src/main.js` の `voices` に `burstReady`、`updateBurstReadyVoice()`（ゲージが満タンで再使用の待ちが無くなった瞬間、戦闘時間 30 秒に 1 回まで）。**台詞の承認待ちなので `Config.audio.burstReadyVoice: false`（鳴らない）**。URL の `?burstReadyVoice=1` で鳴らして試せる。→ 2026-12-01 サイクルの判断で true（鳴る）に。`?burstReadyVoice=0` で鳴らない。
 ライセンス: Irodori-TTS（手本の声も Irodori で作ったもの）。
 
 ## 2026-11-23 水の章の岸と島の石（B1-6、Blender で手作り、生成なし）
@@ -640,7 +640,7 @@ Tripo で作り直す案（B1-1）は残す。手作りで足りるかは、遊�
 | `assets/audio/voice/akame/hurt_streak_01.mp3` | ……しつこい。 | 痛みを顔に出さず、低くいら立ったように吐き捨てる | 2901 | 2902 は有声 0（息だけのささやき）。2903 は手本との近さが低い（0.68）。2901 は 218Hz（手本 189〜276）、有声 0.47 で画像も声が 2 つの山にまとまっている。0.73 秒 |
 | `assets/audio/voice/kiichigo/hurt_streak_01.mp3` | ちょっと、痛いってば！ | 痛いのに冗談めかして、文句を言うように明るく | 3901 | 3902 は「言いたいってば」と聞き取られた。3903 は 285Hz と低め（手本 287〜417）で抑揚も小さい。3901 は 376Hz で抑揚が大きくキイチゴらしいが、先頭 0.1 秒に雑音があるので 0.6 秒目から切り出した。2.30 秒 |
 
-組み込み: `src/main.js` の `voices` に `hurtStreak`、`tryHurtStreakVoice()`（3 秒以内に 4 回の被弾で、その回の被弾の声の代わりに鳴る。戦闘時間 30 秒に 1 回まで。HP 3 割の一言が先）。**台詞の承認待ちなので `Config.audio.hurtStreakVoice: false`（鳴らない）**。URL の `?hurtStreakVoice=1` で鳴らして試せる。
+組み込み: `src/main.js` の `voices` に `hurtStreak`、`tryHurtStreakVoice()`（3 秒以内に 4 回の被弾で、その回の被弾の声の代わりに鳴る。戦闘時間 30 秒に 1 回まで。HP 3 割の一言が先）。**台詞の承認待ちなので `Config.audio.hurtStreakVoice: false`（鳴らない）**。URL の `?hurtStreakVoice=1` で鳴らして試せる。→ 2026-12-01 サイクルの判断で true（鳴る）に。`?hurtStreakVoice=0` で鳴らない。
 ライセンス: Irodori-TTS（手本の声も Irodori で作ったもの）。
 
 ## 2026-11-28 第4章のハイライト（B6-6、場面選びの改良）

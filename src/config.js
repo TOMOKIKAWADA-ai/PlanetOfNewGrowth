@@ -204,16 +204,24 @@ export const Config = {
     lowHpVoice: true,
     lowHpVoiceRatio: 0.3,
     lowHpVoiceCooldown: 40,
-    // One-liner when the burst becomes ready (B3-10, added 2026-11-20). Off until the user approves the lines;
-    // ?burstReadyVoice=1 plays it. At most once per burstReadyVoiceCooldown seconds of battle time.
-    burstReadyVoice: false,
+    // One-liner when the burst becomes ready (B3-10, added 2026-11-20). Turned on 2026-12-01 in the daily cycle
+    // (the user let the cycle decide); false or ?burstReadyVoice=0 = none, as before.
+    // At most once per burstReadyVoiceCooldown seconds of battle time.
+    burstReadyVoice: true,
     burstReadyVoiceCooldown: 30,
+    // If another line is playing when the burst becomes ready, wait up to this many seconds for it (then skip).
+    burstReadyVoiceWait: 3,
     // One-liner when hits keep coming (B3-10, added 2026-11-27): hurtStreakHits hits within hurtStreakWindow seconds,
-    // in place of that hit's cry. Off until the user approves the lines; ?hurtStreakVoice=1 plays it.
-    hurtStreakVoice: false,
+    // in place of that hit's cry. Turned on 2026-12-01; false or ?hurtStreakVoice=0 = none, as before.
+    hurtStreakVoice: true,
     hurtStreakHits: 4,
     hurtStreakWindow: 3,
-    hurtStreakVoiceCooldown: 30
+    hurtStreakVoiceCooldown: 30,
+    // B3-10 (2026-12-01): the burst-ready line waits voiceLineGap seconds after any other line (not hit cries),
+    // any other line (burst, level up...) cuts the burst-ready line short, and hit cries stay quiet while the hurt-streak line plays.
+    // false or ?voiceGuard=0 = lines may overlap, as before.
+    voiceOverlapGuard: true,
+    voiceLineGap: 1.6
   },
   // A5: 敵の出現の緩急（波と小休止）。計算は src/pacing.js。
   // enabled: false か URL の ?pacing=0 で、元の出方（stageBeats だけ、孵る速さは一定の伸び）に戻る。
