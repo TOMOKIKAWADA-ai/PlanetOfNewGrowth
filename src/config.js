@@ -423,7 +423,18 @@ export const Config = {
       pitch: 1.22
     },
     fish: { height: 1.1, distance: 5.2, fov: 43, pitch: 0.22 },
-    transitionSeconds: 0.6
+    transitionSeconds: 0.6,
+    // A49 (2026-12-02): while the floodgate mother is stunned (surfaced) and within range of the player, the camera
+    // looks ratio of the way toward it (at most maxOffset), easing in and out at rate per second, so the stunned
+    // mother stays on screen while the player shoots from the shore. Not in bird form (its camera is already wide).
+    // false (or URL ?stunCam=0) for the old camera that always centres the player.
+    stunFocus: {
+      enabled: true,
+      range: 18,
+      ratio: 0.5,
+      maxOffset: 6,
+      rate: 3
+    }
   },
   // On clearing a chapter, carry one upgrade taken that chapter and one of three chapter rewards into the
   // following chapters (src/campaign.js keeps the choices). enabled: false hides the picker and ignores saved choices.

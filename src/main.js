@@ -639,6 +639,9 @@ class Game {
     // ?stunFocus=0 で、水門の母の気絶中に射撃が母を優先して狙うの（A24）を止めて比べられる
     const stunFocusFromUrl = new URLSearchParams(window.location.search).get('stunFocus');
     if (stunFocusFromUrl !== null) Config.boss.floodgateMother.stunFocus = stunFocusFromUrl !== '0';
+    // ?stunCam=0 で、水門の母の気絶中にカメラを母へ寄せるの（A49）を止めて比べられる
+    const stunCamFromUrl = new URLSearchParams(window.location.search).get('stunCam');
+    if (stunCamFromUrl !== null) Config.camera.stunFocus.enabled = stunCamFromUrl !== '0';
     this.trailMarkTimer = 0;
     this.criersActive = Config.enemy.crier.enabled && this.stageId >= Config.enemy.crier.fromChapter;
     this.crierHintShown = false;
@@ -1700,8 +1703,16 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
   updateCamera(dt) {
     if (!this.cameraRig) return;
     if (this.state === 'playing' || (this.state === 'dying' && !this.deathBlackoutStarted)) {
+      this.cameraRig.setFocusPoint(this.cameraFocusPoint());
       this.cameraRig.update(dt, this.shake);
     }
+  }
+
+  // A49: while the floodgate mother is stunned, the camera leans toward it (Config.camera.stunFocus).
+  cameraFocusPoint() {
+    const mother = this.motherEgg;
+    if (this.state !== 'playing' || !mother || mother.dead || mother.floodgate?.state !== 'surfaced') return null;
+    return mother.position;
   }
 
   settleCamera() {
