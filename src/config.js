@@ -454,8 +454,10 @@ export const Config = {
     // false か ?warningName=0 で、どのボスでも「母卵の衝撃波」
     warningUsesBossName: true,
     thirstMother: {
-      firstDelay: 7,
-      interval: 12,
+      // 2026-12-03 A47: 7 → 2 秒・12 → 8 秒。ボスが短命で吸い込みが 1 戦 1.6 回しか起きず、取り合いにならなかった
+      // （ボット第5章 5 回ずつ: 1.6 → 2.8 回、勝ちは 2/5 のまま）。?thirstFirst=7&thirstInterval=12 で元どおり
+      firstDelay: 2,
+      interval: 8,
       retryDelay: 2.5,
       // 2026-11-19 A20: 3.4 秒では吸われる卵（ボスから 20〜30）に鳥でも間に合わなかったので 5 秒に。
       // 範囲を 14 に狭めると、ボスのそばの卵はすぐ無くなり、吸い込み自体がほとんど起きなかったので 22 のまま。

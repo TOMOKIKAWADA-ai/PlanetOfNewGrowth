@@ -642,6 +642,12 @@ class Game {
     // ?stunCam=0 で、水門の母の気絶中にカメラを母へ寄せるの（A49）を止めて比べられる
     const stunCamFromUrl = new URLSearchParams(window.location.search).get('stunCam');
     if (stunCamFromUrl !== null) Config.camera.stunFocus.enabled = stunCamFromUrl !== '0';
+    // ?thirstFirst=7&thirstInterval=12&thirstHeal=0.035 で、渇きの母の吸い込みの早さと回復（A47）を変えて比べられる
+    const thirstCfg = Config.boss.thirstMother;
+    for (const [key, prop] of [['thirstFirst', 'firstDelay'], ['thirstInterval', 'interval'], ['thirstHeal', 'healRatioPerEgg']]) {
+      const value = Number(new URLSearchParams(window.location.search).get(key));
+      if (value > 0) thirstCfg[prop] = value;
+    }
     this.trailMarkTimer = 0;
     this.criersActive = Config.enemy.crier.enabled && this.stageId >= Config.enemy.crier.fromChapter;
     this.crierHintShown = false;
