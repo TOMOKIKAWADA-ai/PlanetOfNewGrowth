@@ -618,7 +618,12 @@ class Game {
     this.thirstHintShown = false;
     this.thirstStats = { drains: 0, eggsConsumed: 0, eggsDenied: 0, healed: 0 };
     this.pursuerHintShown = false;
-    this.pursuerStats = { lays: 0, eggs: 0 };
+    this.pursuerStats = { lays: 0, eggs: 0, closedHits: 0, clanks: 0 };
+    this.pursuerClosedHintShown = false;
+    this.pursuerClankAt = -Infinity;
+    // ?shellClank=0 で、追い手の閉じた殻の手応え（A50）を止めて前の灰色の火花だけに戻す
+    const shellClankFromUrl = new URLSearchParams(window.location.search).get('shellClank');
+    if (shellClankFromUrl !== null) Config.boss.pursuer.closedHitFeedback = shellClankFromUrl !== '0';
     this.floodgateHintShown = false;
     this.floodgateImmuneHintTimer = 0;
     this.floodgateStats = { bites: 0, surfaces: 0, streams: 0, tadpoles: 0 };
@@ -3600,6 +3605,70 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
     this.showMessage('潜っていて効かない。魚形態で噛みつこう', 1.4);
   }
 
+  // Hitting a boss that takes reduced damage right now (A50, 2026-12-04): the pursuer's closed shell deflects the hit —
+  // white sparks fly off the shell back toward the player and a low clank plays, at most every closedHitInterval.
+  onBossResistedHit(mother, source) {
+    if (!mother.pursuit) return;
+    const cfg = Config.boss.pursuer;
+    this.pursuerStats.closedHits += 1;
+    if (!cfg.closedHitFeedback || this.elapsed - this.pursuerClankAt < cfg.closedHitInterval) return;
+    this.pursuerClankAt = this.elapsed;
+    this.pursuerStats.clanks += 1;
+    const toward = new THREE.Vector3(this.player.position.x - mother.position.x, 0, this.player.position.z - mother.position.z);
+    if (toward.lengthSq() < 0.01) toward.set(0, 0, 1);
+    toward.normalize();
+    const surface = toward.clone().multiplyScalar(cfg.bodyRadius * 0.85).add(mother.position);
+    this.spawnDeflectSpark(surface, toward);
+    this.playSfx('projectileHit', { volume: 0.75, rate: 0.55, cooldown: cfg.closedHitInterval });
+    if (!this.pursuerClosedHintShown && this.pursuerStats.closedHits >= cfg.closedHintAfterHits && source !== 'burst') {
+      this.pursuerClosedHintShown = true;
+      this.showMessage('殻が閉じていて効きにくい\n立ち止まって殻が開くのを待とう', 2.4);
+    }
+  }
+
+  // A short fan of bright sparks bouncing off a hard surface in direction `dir` (horizontal, normalized).
+  spawnDeflectSpark(position, dir) {
+    const count = Math.max(1, Math.round(14 * Config.performance.particleMultiplier));
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(count * 3);
+    const velocities = [];
+    const side = new THREE.Vector3(-dir.z, 0, dir.x);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = position.x;
+      positions[i * 3 + 1] = randRange(0.9, 1.6);
+      positions[i * 3 + 2] = position.z;
+      const out = randRange(3.5, 7);
+      const spread = randRange(-0.6, 0.6) * out;
+      velocities.push(new THREE.Vector3(dir.x * out + side.x * spread, randRange(1.5, 4), dir.z * out + side.z * spread));
+    }
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const material = new THREE.PointsMaterial({
+      color: 0xf2f6ff, size: 0.3, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false
+    });
+    const points = new THREE.Points(geometry, material);
+    this.scene.add(points);
+    const duration = 0.3;
+    this.effects.push({
+      object: points,
+      life: duration,
+      duration,
+      update(effect, dt) {
+        effect.life -= dt;
+        const attr = geometry.getAttribute('position');
+        for (let i = 0; i < count; i++) {
+          attr.array[i * 3] += velocities[i].x * dt;
+          attr.array[i * 3 + 1] += velocities[i].y * dt;
+          attr.array[i * 3 + 2] += velocities[i].z * dt;
+          velocities[i].y -= 9 * dt;
+        }
+        attr.needsUpdate = true;
+        material.opacity = Math.max(0, 0.95 * effect.life / effect.duration);
+        return effect.life > 0;
+      }
+    });
+    this.spawnRingEffect(position, 1.4, 0xf2f6ff, 0.85, 0.22);
+  }
+
   // An egg swallowed by the boss vanishes without dropping XP or items.
   consumeEggForBoss(egg) {
     egg.dead = true;
@@ -4236,6 +4305,9 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
         audio.addEventListener('ended', () => this.activeSfx.delete(audio), { once: true });
       }
       audio.volume = clamp(Config.audio.sfxVolume * (options.volume ?? 1), 0, 1);
+      // rate < 1 plays lower and slower (pitch follows the speed), e.g. a dull clank from projectile_hit (A50).
+      audio.preservesPitch = false;
+      audio.playbackRate = options.rate ?? 1;
       audio.currentTime = 0;
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.catch === 'function') {

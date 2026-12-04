@@ -2709,6 +2709,7 @@ export class Egg {
     }
     this.game.spawnHitSpark(this.position, bossScale < 1 ? 0x9aa3a8 : this.isMother ? 0xffbf61 : 0xd8ff7a);
     if (this.isMother && bossScale === 0) this.game.onBossImmuneHit?.(this);
+    else if (this.isMother && bossScale < 1) this.game.onBossResistedHit?.(this, source);
     if (this.hp <= 0) {
       this.claimed = false;
       if (this.isMother && this.bossType.onLethal?.(this, source)) return;
