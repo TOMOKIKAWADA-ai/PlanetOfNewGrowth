@@ -692,3 +692,14 @@ Tripo で作り直す案（B1-1）は残す。手作りで足りるかは、遊�
 後処理（FFmpeg 8.1）: 頭の無音を切り、無音が始まる所か上の長さで切って、終わりに 0.22 秒のフェードアウト。44.1 kHz ステレオの wav にして `assets/audio/sfx/` に置き、`normalize-sfx.mjs` で `sfx-normalized/` にそろえた（産卵獣は action の -15 LUFS、ほかは frequent の -18 LUFS）。
 組み込み: `src/enemyCries.js`（敵の種類 → 鳴き声）。敵が倒れたとき、いつもの `enemy_die` に重ねて鳴る（音量 `Config.audio.enemyCryVolume` 0.6、同じ種類の鳴き声は `enemyCryCooldown` 0.22 秒あけて、バーストでまとめて倒しても重なりすぎないようにした）。`Config.audio.enemyCries`（false か URL の `?enemyCries=0`）で前のとおり鳴き声なしに戻る。
 ライセンス: Magnific の有料プランで生成（BGM と同じ扱い）。
+
+## 2026-12-05 追い手の閉じた殻の「カン」（B2-1、A50 の専用の音）
+ツール: Stable Audio 3 Small-SFX（steps 8、CFG 1.0）。`scripts/assets/stable-audio-batch.py` で 2 つのプロンプト × 4 シード（11・23・37・51）、各 2 秒、計 8 本（読み込み込み 1 分 44 秒、GPU 最大 2.13 GB）。候補・`jobs.json`・見比べ `grid_shell_clank.png`: `assets_src/sfx/2026-12-05/`（git 対象外）。採用した音の周波数の絵: `docs/devlog/img/2026-12-05-shell-clank-spectrum.png`。8 本とも振り切れ・平らな雑音はなし。耳での確認はまだ。
+
+| ファイル | 元（シード、切り出し） | プロンプト | 採用 |
+|---|---|---|---|
+| `assets/audio/sfx/shell_clank.wav`（0.56 秒、frequent） | shell_clank_a_s11（2 秒、0.29〜0.85 秒） | A single dull metallic clank, a hard object bouncing off a thick armored shell | 採用: 打つ音が 1 回だけで、0.3 秒から鳴り 0.5 秒で -50 dB まで素早く消える（0.2 秒ごとに鳴っても濁りにくい）。周波数の絵に金属の響きの横線が 2 本はっきり出る。a_s37 は後ろに小さな 2 回目、a_s51 と a_s23 は 2 回鳴る |
+| — | shell_clank_b（甲殻を叩く低い音）4 本 | One short heavy knock on a hard beetle carapace, dull ringing thunk | 不採用: 重心 0.6〜1.4 kHz と低く「殻」らしいが、4 本とも 1.08 秒あたりに 2 回目の音があり、尾も長い。次点として残す |
+
+後処理: FFmpeg で 0.29〜0.85 秒を切り出し、3 ms のフェードイン・終わり 0.18 秒のフェードアウト、44.1 kHz の wav。`normalize-sfx.mjs` に `shell_clank: 'frequent'` を足して流した（-18 目標で -21.4。短く鋭い音なのでリミッターで届かない。呼び出しの音量を 0.9 にして補った）。
+組み込み: `src/main.js` の `onBossResistedHit`。`Config.boss.pursuer.dedicatedClankSfx: true`。false か `?shellClankSfx=0`（または `Config.audio.newSfx: false`）で、12-04 の仮の音（`projectile_hit` を 0.55 倍の速さで低く）に戻る。

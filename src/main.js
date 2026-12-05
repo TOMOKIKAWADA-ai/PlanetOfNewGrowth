@@ -160,6 +160,7 @@ const SFX_FILES = {
   bossWarning: 'boss_warning',
   timeWarning: 'time_warning',
   swarmbirdAlert: 'swarmbird_alert',
+  shellClank: 'shell_clank',
   menuCursor: 'menu_cursor',
   textAdvance: 'text_advance',
   // Enemy death cries by family (2026-11-29, Magnific / ElevenLabs). src/enemyCries.js maps enemy types to these.
@@ -624,6 +625,9 @@ class Game {
     // ?shellClank=0 で、追い手の閉じた殻の手応え（A50）を止めて前の灰色の火花だけに戻す
     const shellClankFromUrl = new URLSearchParams(window.location.search).get('shellClank');
     if (shellClankFromUrl !== null) Config.boss.pursuer.closedHitFeedback = shellClankFromUrl !== '0';
+    // ?shellClankSfx=0 で、閉じた殻の音を専用の shell_clank（B2-1、2026-12-05）から前の仮の音に戻す
+    const shellClankSfxFromUrl = new URLSearchParams(window.location.search).get('shellClankSfx');
+    if (shellClankSfxFromUrl !== null) Config.boss.pursuer.dedicatedClankSfx = shellClankSfxFromUrl !== '0';
     this.floodgateHintShown = false;
     this.floodgateImmuneHintTimer = 0;
     this.floodgateStats = { bites: 0, surfaces: 0, streams: 0, tadpoles: 0 };
@@ -3619,7 +3623,9 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
     toward.normalize();
     const surface = toward.clone().multiplyScalar(cfg.bodyRadius * 0.85).add(mother.position);
     this.spawnDeflectSpark(surface, toward);
-    this.playSfx('projectileHit', { volume: 0.75, rate: 0.55, cooldown: cfg.closedHitInterval });
+    // B2-1 (2026-12-05): a dedicated clank; dedicatedClankSfx false (or newSfx false) = the stand-in low projectile_hit.
+    if (cfg.dedicatedClankSfx && Config.audio.newSfx) this.playSfx('shellClank', { volume: 0.9, cooldown: cfg.closedHitInterval });
+    else this.playSfx('projectileHit', { volume: 0.75, rate: 0.55, cooldown: cfg.closedHitInterval });
     if (!this.pursuerClosedHintShown && this.pursuerStats.closedHits >= cfg.closedHintAfterHits && source !== 'burst') {
       this.pursuerClosedHintShown = true;
       this.showMessage('殻が閉じていて効きにくい\n立ち止まって殻が開くのを待とう', 2.4);

@@ -486,8 +486,10 @@ export const Config = {
       closedDamageScale: 0.5,
       // 2026-12-04 A50: 閉じた殻に当たると、殻の表面から撃った側へ白い火花が弾かれ、低い「カン」が鳴る（間隔 0.2 秒まで）。
       // 最初の数発で「殻が閉じていて効きにくい」を一度だけ出す。false か ?shellClank=0 で前の灰色の火花だけに戻る。
-      // 音は projectile_hit を低く再生した仮の音（専用の音は B2-1）
+      // 音は 2026-12-05（B2-1）から専用の shell_clank.wav（Stable Audio 3）。false か ?shellClankSfx=0 で
+      // 前の仮の音（projectile_hit を 0.55 倍の速さで低く再生）に戻る。Config.audio.newSfx が false でも仮の音
       closedHitFeedback: true,
+      dedicatedClankSfx: true,
       closedHitInterval: 0.2,
       closedHintAfterHits: 4,
       contactRadius: 3.1,
