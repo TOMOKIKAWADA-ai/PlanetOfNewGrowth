@@ -714,14 +714,17 @@ Tripo で作り直す案（B1-1）は残す。手作りで足りるかは、遊�
 
 文字: Noto Serif JP（`NotoSerifJP-VF.ttf`、太さ 600 と 500）。フォント内の記載は SIL Open Font License 1.1。元の絵 2 枚の作り方と商用条件は、この台帳に記録がない（ストアや広告に出す前にユーザーが確かめる）。
 
-## 2026-12-07 水彩のキービジュアル（ユーザーの指示、画像生成 AI なし）
-GraphicMCP の「白を生かした水彩」（w01_nest v36 でユーザーが承認した技法）で、`assets/promo/three-soldiers.png` を描き直した。白い紙 × 水彩シミュレータ（`D:/0001_App_Dev/WaterColor`）× 鉛筆のような線画。クレジットの消費なし。
-作業フォルダと手順: `D:/0001_App_Dev/GraphicMCP/output/kv01_three/`（`README.md`）。文字入れ: `python scripts/assets/compose-keyvisual-watercolor.py <出力先>`。縮小版は `docs/devlog/img/2026-12-07-keyvisual-watercolor.jpg`。
+## 2026-12-07 水彩のキービジュアル（ユーザーの指示、新しい画像生成なし）
+GraphicMCP の「白を生かした水彩」（w01_nest v36 でユーザーが承認した技法）で描いた。白い紙 × 水彩シミュレータ（`D:/0001_App_Dev/WaterColor`）× 鉛筆のような線画。クレジットの消費なし。
+1 版目は `three-soldiers.png` を下絵にしたが、ユーザーの「顔つきがアニメっぽすぎる。キャラクターレファレンスに忠実に」で、**設定画 3 枚（本体の `assets/promo/references/`、git に入れていない）を下絵にした 2 版目**へ描き直した。顔は線を抽出し直さず、設定画の目・鼻・口の描写をそのまま使い、髪と服の色も設定画に合わせた。
+作業フォルダと手順: `D:/0001_App_Dev/GraphicMCP/output/kv02_ref/`（`README.md`。1 版目は `kv01_three/`）。文字入れ: `python scripts/assets/compose-keyvisual-watercolor.py <出力先>`。縮小版は `docs/devlog/img/2026-12-07-keyvisual-watercolor.jpg`。
 
 | ファイル | 中身 | 採用 |
 |---|---|---|
-| `assets/promo/three-soldiers-watercolor.jpg`（3344×1882） | 文字なしの水彩画。ゲームからは読み込まない | ユーザーの確認待ち |
+| `assets/promo/trio-watercolor-wide.jpg`（3344×1882） | 文字なし、腰のあたりから上。ゲームからは読み込まない | ユーザーの確認待ち |
+| `assets/promo/trio-watercolor-tall.jpg`（1882×3344） | 文字なし、全身。ゲームからは読み込まない | ユーザーの確認待ち |
 | `promo/2026-12-07/keyvisual-watercolor-16x9.jpg`（1920×1080） | 左上にタイトル、右下に一行 | ユーザーの確認待ち |
-| `promo/2026-12-07/keyvisual-watercolor-9x16.jpg`（1080×1920） | 上にタイトル、三人の全員を横幅に収めた | ユーザーの確認待ち |
+| `promo/2026-12-07/keyvisual-watercolor-9x16.jpg`（1080×1920） | 上にタイトル、三人の全身 | ユーザーの確認待ち |
+| `promo/2026-12-07/keyvisual-watercolor-v1-*.jpg` | 1 版目 | 不採用（顔がアニメ寄り） |
 
-元の技法との違い: 三人を見分けられるよう、人物の色（赤・藍・緑・金）を少し多めに残した。元の絵に足先がないので、足もとは紙の白へ抜いた。元の絵は、本体の `assets/promo/PROMPTS.md`（git に入れていない手元のメモ）によると、3 人の設定画を参照して ImageGen（`gpt-image-2`）で作ったもの。商用条件そのものの記録はない。
+背景の淡い廃墟・蔦・茨だけは `three-soldiers.png` から取った。その絵は、本体の `assets/promo/PROMPTS.md`（git に入れていない手元のメモ）によると ImageGen（`gpt-image-2`）で作ったもの。商用条件そのものの記録はない。

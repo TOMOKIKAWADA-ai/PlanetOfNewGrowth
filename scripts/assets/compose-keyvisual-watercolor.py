@@ -1,5 +1,5 @@
-# Watercolour key visuals (2026-12-07): the "keep the paper white" watercolour of assets/promo/three-soldiers.png,
-# painted by the WaterColor simulator (D:/0001_App_Dev/GraphicMCP/output/kv01_three/), plus the title lettering.
+# Watercolour key visuals (2026-12-07): the three character sheets (assets/promo/references/) painted with the
+# "keep the paper white" watercolour technique in D:/0001_App_Dev/GraphicMCP/output/kv02_ref/, plus the title lettering.
 # The paper is white, so the lettering is dark slate with the title screen's yellow-green-to-sky-blue shadow as a pale wash.
 # Usage: python scripts/assets/compose-keyvisual-watercolor.py <out_dir>
 import importlib.util
@@ -12,7 +12,8 @@ spec = importlib.util.spec_from_file_location('keyvisual', HERE / 'compose-keyvi
 kv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kv)
 
-ART = kv.ROOT / 'assets/promo/three-soldiers-watercolor.jpg'
+WIDE = kv.ROOT / 'assets/promo/trio-watercolor-wide.jpg'
+TALL = kv.ROOT / 'assets/promo/trio-watercolor-tall.jpg'
 INK = (58, 62, 80)
 PAPER = (251, 251, 251)
 
@@ -58,40 +59,22 @@ def landscape(art, out):
     tw = title_width(112)
     draw_title(canvas, 70, 10, 112)
     draw_line(canvas, kv.SUBTITLE, 70 + tw / 2, 170, 34, 70)
-    draw_line(canvas, kv.TAGLINE, 1706, 1004, 25)
+    draw_line(canvas, kv.TAGLINE, 1706, 1034, 25)
     canvas.convert('RGB').save(out / 'keyvisual-watercolor-16x9.jpg', quality=93)
 
 
 def portrait(art, out):
     W, H = 1080, 1920
-    k = art.width / 1672
-    crop = art.crop((round(332 * k), 0, round(1392 * k), art.height))
-    crop = crop.resize((W, round(crop.height * W / crop.width)), Image.LANCZOS)
-    # Melt the top edge into plain paper; the art already fades to paper at the feet.
-    mask = Image.new('L', crop.size, 255)
-    for yy in range(30):
-        ImageDraw.Draw(mask).line((0, yy, W, yy), fill=round(255 * yy / 30))
-        ImageDraw.Draw(mask).line((0, crop.height - 1 - yy, W, crop.height - 1 - yy), fill=round(255 * yy / 30))
-    crop.putalpha(mask)
-    canvas = Image.new('RGBA', (W, H), PAPER + (255,))
-    # Same paper grain above and below: tile the blank top-left corner of the sheet.
-    tile = art.crop((20, 20, 620, 420))
-    tile = tile.resize((round(600 * W / (1060 * k)), round(400 * W / (1060 * k))), Image.LANCZOS)
-    for j, ty in enumerate(range(0, H, tile.height)):
-        for i, tx in enumerate(range(0, W, tile.width)):
-            t = tile.transpose(Image.FLIP_LEFT_RIGHT) if i % 2 else tile
-            canvas.paste(t.transpose(Image.FLIP_TOP_BOTTOM) if j % 2 else t, (tx, ty))
-    canvas.alpha_composite(crop, (0, 620))
-    draw_title(canvas, (W - title_width(152)) / 2, 180, 152)
-    draw_line(canvas, kv.SUBTITLE, W / 2, 412, 46, 80)
-    draw_line(canvas, kv.TAGLINE, W / 2, 1680, 40)
+    canvas = kv.cover(art, (W, H))
+    draw_title(canvas, (W - title_width(152)) / 2, 130, 152)
+    draw_line(canvas, kv.SUBTITLE, W / 2, 358, 46, 80)
+    draw_line(canvas, kv.TAGLINE, W / 2, 1816, 34)
     canvas.convert('RGB').save(out / 'keyvisual-watercolor-9x16.jpg', quality=93)
 
 
 if __name__ == '__main__':
     out = Path(sys.argv[1] if len(sys.argv) > 1 else 'promo/keyvisual')
     out.mkdir(parents=True, exist_ok=True)
-    art = Image.open(ART).convert('RGBA')
-    landscape(art, out)
-    portrait(art, out)
+    landscape(Image.open(WIDE).convert('RGBA'), out)
+    portrait(Image.open(TALL).convert('RGBA'), out)
     print('wrote', out)
