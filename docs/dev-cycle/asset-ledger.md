@@ -721,10 +721,10 @@ GraphicMCP の「白を生かした水彩」（w01_nest v36 でユーザーが�
 
 | ファイル | 中身 | 採用 |
 |---|---|---|
-| `assets/promo/trio-watercolor-wide.jpg`（3344×1882） | 文字なし、腰のあたりから上。ゲームからは読み込まない | ユーザーの確認待ち |
-| `assets/promo/trio-watercolor-tall.jpg`（1882×3344） | 文字なし、全身。ゲームからは読み込まない | ユーザーの確認待ち |
-| `promo/2026-12-07/keyvisual-watercolor-16x9.jpg`（1920×1080） | 左上にタイトル、右下に一行 | ユーザーの確認待ち |
-| `promo/2026-12-07/keyvisual-watercolor-9x16.jpg`（1080×1920） | 上にタイトル、三人の全身 | ユーザーの確認待ち |
+| `assets/promo/trio-watercolor-wide.jpg`（3344×1882） | 文字なし、腰のあたりから上。ゲームからは読み込まない | 採用（2026-12-08、ユーザー「これでよい」） |
+| `assets/promo/trio-watercolor-tall.jpg`（1882×3344） | 文字なし、全身。ゲームからは読み込まない | 採用（2026-12-08、ユーザー「これでよい」） |
+| `promo/2026-12-07/keyvisual-watercolor-16x9.jpg`（1920×1080） | 左上にタイトル、右下に一行 | 採用（2026-12-08、ユーザー「これでよい」） |
+| `promo/2026-12-07/keyvisual-watercolor-9x16.jpg`（1080×1920） | 上にタイトル、三人の全身 | 採用（2026-12-08、ユーザー「これでよい」） |
 | `promo/2026-12-07/keyvisual-watercolor-v1-*.jpg` | 1 版目 | 不採用（顔がアニメ寄り） |
 
 背景の淡い廃墟・蔦・茨だけは `three-soldiers.png` から取った。その絵は、本体の `assets/promo/PROMPTS.md`（git に入れていない手元のメモ）によると ImageGen（`gpt-image-2`）で作ったもの。商用条件そのものの記録はない。
