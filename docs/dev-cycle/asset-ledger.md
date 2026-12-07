@@ -703,3 +703,13 @@ Tripo で作り直す案（B1-1）は残す。手作りで足りるかは、遊�
 
 後処理: FFmpeg で 0.29〜0.85 秒を切り出し、3 ms のフェードイン・終わり 0.18 秒のフェードアウト、44.1 kHz の wav。`normalize-sfx.mjs` に `shell_clank: 'frequent'` を足して流した（-18 目標で -21.4。短く鋭い音なのでリミッターで届かない。呼び出しの音量を 0.9 にして補った）。
 組み込み: `src/main.js` の `onBossResistedHit`。`Config.boss.pursuer.dedicatedClankSfx: true`。false か `?shellClankSfx=0`（または `Config.audio.newSfx: false`）で、12-04 の仮の音（`projectile_hit` を 0.55 倍の速さで低く）に戻る。
+
+## 2026-12-07 キービジュアルの仕上げ（B4-3、生成なし）
+スクリプト: `scripts/assets/compose-keyvisual.py <出力先>`（Pillow）。置き場所は `promo/2026-12-07/`（jpg は git 対象外）。縮小版は `docs/devlog/img/2026-12-07-keyvisuals.jpg`。
+
+| ファイル | 元 | 中身 | 採用 |
+|---|---|---|---|
+| `promo/2026-12-07/keyvisual-16x9.jpg`（1920×1080） | `assets/promo/three-soldiers.png` | 11-25 の構図のまま、副題を濃い青緑に、一行を右下へ | 採用 |
+| `promo/2026-12-07/keyvisual-9x16.jpg`（1080×1920） | `three-soldiers.png`（x 385〜1335）、`world-awakening.png`（ぼかし 3） | 三人を下端まで大きく置き、背景は白い霧に溶かした。文字は上に集めた | 採用 |
+
+文字: Noto Serif JP（`NotoSerifJP-VF.ttf`、太さ 600 と 500）。フォント内の記載は SIL Open Font License 1.1。元の絵 2 枚の作り方と商用条件は、この台帳に記録がない（ストアや広告に出す前にユーザーが確かめる）。

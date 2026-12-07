@@ -1,5 +1,6 @@
-# B4-3 key visual drafts (2026-11-25). No image generation: composes the existing promo art
-# (assets/promo/three-soldiers.png, world-awakening.png) with the title lettering redrawn in Yu Mincho,
+# B4-3 key visuals (drafts 2026-11-25, finished 2026-12-07). No image generation: composes the existing promo art
+# (assets/promo/three-soldiers.png, world-awakening.png) with the title lettering redrawn in Noto Serif JP
+# (SIL Open Font License),
 # coloured like the title screen (assets/ui/title/title-main.png): white letters, a yellow-green-to-sky-blue
 # offset shadow, and the "Planet of New Growth" subtitle between two thin rules.
 # Usage: python scripts/assets/compose-keyvisual.py <out_dir>
@@ -10,13 +11,20 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 SOLDIERS = ROOT / 'assets/promo/three-soldiers.png'
 WORLD = ROOT / 'assets/promo/world-awakening.png'
-TITLE_FONT = 'C:/Windows/Fonts/yumindb.ttf'
-SUB_FONT = 'C:/Windows/Fonts/yumin.ttf'
+FONT = 'C:/Windows/Fonts/NotoSerifJP-VF.ttf'
+TITLE_WEIGHT = 600
+SUB_WEIGHT = 500
 TITLE = '芽吹きの惑星'
 SUBTITLE = 'Planet of New Growth'
 TAGLINE = '見下ろし型サバイバル　開発中'  # factual line, not story copy (story lines need the user's OK)
 # Shadow colours sampled from the title screen lettering, left (芽) to right (星).
 SHADOW_STOPS = [(201, 176, 18), (126, 170, 96), (98, 178, 214)]
+
+
+def load_font(size, weight):
+    font = ImageFont.truetype(FONT, size)
+    font.set_variation_by_axes([weight])
+    return font
 
 
 def cover(img, size):
@@ -36,9 +44,9 @@ def lerp_colour(t):
     return tuple(round(a[k] + (b[k] - a[k]) * f) for k in range(3))
 
 
-def draw_title(canvas, x, y, size, vertical_gap=0.0):
+def draw_title(canvas, x, y, size):
     """Title with a per-character gradient offset shadow and a soft dark glow for legibility."""
-    font = ImageFont.truetype(TITLE_FONT, size)
+    font = load_font(size, TITLE_WEIGHT)
     layer = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
     glow = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -59,21 +67,27 @@ def draw_title(canvas, x, y, size, vertical_gap=0.0):
     return total
 
 
-def draw_subtitle(canvas, centre_x, y, size, rule):
-    font = ImageFont.truetype(SUB_FONT, size)
-    d = ImageDraw.Draw(canvas)
+def draw_subtitle(canvas, centre_x, y, size, rule, colour=(255, 255, 255)):
+    """Subtitle between two rules, on a soft halo that contrasts with the letter colour."""
+    font = load_font(size, SUB_WEIGHT)
+    layer = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
     w = font.getlength(SUBTITLE)
     sx = centre_x - w / 2
-    d.text((sx + 2, y + 2), SUBTITLE, font=font, fill=(60, 80, 80, 160))
-    d.text((sx, y), SUBTITLE, font=font, fill=(255, 255, 255, 255))
-    mid = y + size * 0.62
+    fill = colour + (255,)
+    d.text((sx, y), SUBTITLE, font=font, fill=fill)
+    mid = y + size * 0.8
     gap = size * 0.9
-    d.line((sx - gap - rule, mid, sx - gap, mid), fill=(255, 255, 255, 230), width=2)
-    d.line((sx + w + gap, mid, sx + w + gap + rule, mid), fill=(255, 255, 255, 230), width=2)
+    d.line((sx - gap - rule, mid, sx - gap, mid), fill=fill, width=3)
+    d.line((sx + w + gap, mid, sx + w + gap + rule, mid), fill=fill, width=3)
+    halo = Image.new('RGBA', canvas.size, ((20, 30, 30) if sum(colour) > 380 else (250, 252, 248)) + (0,))
+    halo.putalpha(layer.getchannel('A').filter(ImageFilter.GaussianBlur(size / 4)))
+    canvas.alpha_composite(halo)
+    canvas.alpha_composite(layer)
 
 
 def draw_tagline(canvas, centre_x, y, size):
-    font = ImageFont.truetype(SUB_FONT, size)
+    font = load_font(size, SUB_WEIGHT)
     d = ImageDraw.Draw(canvas)
     w = font.getlength(TAGLINE)
     x = centre_x - w / 2
@@ -101,40 +115,49 @@ def landscape(out):
     # A pale haze over the sky so the white title reads on the bright clouds.
     canvas.alpha_composite(vertical_fade((W, H), 110, 0, 0, 300))
     # Top left, over the sky, like the title screen: centred lettering covered the middle one's face.
-    tw = ImageFont.truetype(TITLE_FONT, 118).getlength(TITLE)
-    draw_title(canvas, 56, 36, 118)
-    draw_subtitle(canvas, 56 + tw / 2, 186, 38, 80)
-    # Dark foot for the tagline.
+    tw = load_font(118, TITLE_WEIGHT).getlength(TITLE)
+    draw_title(canvas, 56, 10, 118)
+    # Dark letters: white ones vanished on the bright sky.
+    draw_subtitle(canvas, 56 + tw / 2, 182, 38, 80, colour=(34, 62, 66))
+    # Tagline in the dark greenery at the lower right, clear of the three figures.
     canvas.alpha_composite(vertical_fade((W, H), 0, 150, H - 260, H, colour=(12, 22, 22)))
-    draw_tagline(canvas, W / 2, H - 120, 52)
-    canvas.convert('RGB').save(out / 'keyvisual-16x9-draft.jpg', quality=90)
+    draw_tagline(canvas, 1650, H - 92, 34)
+    canvas.convert('RGB').save(out / 'keyvisual-16x9.jpg', quality=92)
 
 
 def portrait(out):
     W, H = 1080, 1920
-    canvas = cover(Image.open(WORLD).convert('RGBA'), (W, H)).filter(ImageFilter.GaussianBlur(6))
+    canvas = cover(Image.open(WORLD).convert('RGBA'), (W, H)).filter(ImageFilter.GaussianBlur(3))
     canvas.alpha_composite(Image.new('RGBA', (W, H), (240, 244, 238, 70)))
-    # The three, cropped from the waist up so all three faces stay in the 1080 width.
-    soldiers = Image.open(SOLDIERS).convert('RGBA')
-    crop = soldiers.crop((300, 0, 1500, 941))
-    crop = crop.resize((W, round(crop.height * W / crop.width)), Image.LANCZOS)
-    top = 600
-    # Soft top and bottom edges so the cut-out melts into the world behind it.
+    # The three, as large as their faces and shoulders allow, standing on the bottom edge (no empty mist below).
+    left, right = 385, 1335
+    crop = Image.open(SOLDIERS).convert('RGBA').crop((left, 0, right, 941))
+    scale = W / crop.width
+    crop = crop.resize((W, round(crop.height * scale)), Image.LANCZOS)
+    top = H - crop.height
+    # The world fades to the same bright mist as the sky behind the three; without it that sky showed as a white dome.
+    canvas.alpha_composite(vertical_fade((W, H), 0, 235, 600, top + 60, colour=(240, 235, 228)))
+    # Melt the top edge into the world behind: a long fade, but a short one around the middle one's hair,
+    # which starts almost at the edge of the art.
+    head_x, head_half = (810 - left) * scale, 150 * scale
     mask = Image.new('L', crop.size, 255)
-    md = ImageDraw.Draw(mask)
-    feather = 140
-    for yy in range(feather):
-        a = round(255 * yy / feather)
-        md.line((0, yy, crop.width, yy), fill=a)
-        md.line((0, crop.height - 1 - yy, crop.width, crop.height - 1 - yy), fill=a)
+    px = mask.load()
+    for xx in range(crop.width):
+        t = min(1.0, max(0.0, (abs(xx - head_x) - head_half * 0.5) / (head_half * 1.6)))
+        t = t * t * (3 - 2 * t)
+        feather = round(40 + 300 * t)
+        for yy in range(feather):
+            f = yy / feather
+            px[xx, yy] = round(255 * f * f * (3 - 2 * f))
     crop.putalpha(mask)
     canvas.alpha_composite(crop, (0, top))
-    tw = ImageFont.truetype(TITLE_FONT, 150).getlength(TITLE)
-    draw_title(canvas, (W - tw) / 2, 200, 150)
-    draw_subtitle(canvas, W / 2, 390, 44, 70)
-    canvas.alpha_composite(vertical_fade((W, H), 0, 170, H - 420, H, colour=(12, 22, 22)))
-    draw_tagline(canvas, W / 2, H - 230, 54)
-    canvas.convert('RGB').save(out / 'keyvisual-9x16-draft.jpg', quality=90)
+    canvas.alpha_composite(vertical_fade((W, H), 0, 150, H - 420, H, colour=(12, 22, 22)))
+    # All lettering sits between the top 200 px and the figures: short-video apps cover the bottom with their own UI.
+    tw = load_font(150, TITLE_WEIGHT).getlength(TITLE)
+    draw_title(canvas, (W - tw) / 2, 210, 150)
+    draw_subtitle(canvas, W / 2, 430, 44, 70)
+    draw_tagline(canvas, W / 2, 540, 42)
+    canvas.convert('RGB').save(out / 'keyvisual-9x16.jpg', quality=92)
 
 
 if __name__ == '__main__':
