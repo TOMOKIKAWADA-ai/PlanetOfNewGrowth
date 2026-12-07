@@ -721,9 +721,9 @@ GraphicMCP の「白を生かした水彩」（w01_nest v36 でユーザーが�
 
 | ファイル | 中身 | 採用 |
 |---|---|---|
-| `assets/promo/three-soldiers-watercolor.jpg`（3344×1882） | 3 版目、文字なし。ゲームからは読み込まない | ユーザーの確認待ち |
-| `promo/2026-12-07/keyvisual-watercolor-16x9.jpg`（1920×1080） | 3 版目、左上にタイトル | ユーザーの確認待ち |
-| `promo/2026-12-07/keyvisual-watercolor-9x16.jpg`（1080×1920） | 3 版目、上にタイトル | ユーザーの確認待ち |
+| `assets/promo/three-soldiers-watercolor.jpg`（3344×1882） | 3 版目、文字なし。ゲームからは読み込まない | 採用（2026-12-08、ユーザー「これでよい」） |
+| `promo/2026-12-07/keyvisual-watercolor-16x9.jpg`（1920×1080） | 3 版目、左上にタイトル | 採用（2026-12-08、ユーザー「これでよい」） |
+| `promo/2026-12-07/keyvisual-watercolor-9x16.jpg`（1080×1920） | 3 版目、上にタイトル | 採用（2026-12-08、ユーザー「これでよい」） |
 | `promo/2026-12-07/keyvisual-watercolor-v1-*.jpg` | 1 版目（目を縮める前） | 不採用 |
 | `promo/2026-12-07/keyvisual-watercolor-v2-*.jpg` | 2 版目（設定画が下絵。文字なしの原画は b9ac068 にある） | 取り下げ |
 
