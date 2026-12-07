@@ -713,3 +713,15 @@ Tripo で作り直す案（B1-1）は残す。手作りで足りるかは、遊�
 | `promo/2026-12-07/keyvisual-9x16.jpg`（1080×1920） | `three-soldiers.png`（x 385〜1335）、`world-awakening.png`（ぼかし 3） | 三人を下端まで大きく置き、背景は白い霧に溶かした。文字は上に集めた | 採用 |
 
 文字: Noto Serif JP（`NotoSerifJP-VF.ttf`、太さ 600 と 500）。フォント内の記載は SIL Open Font License 1.1。元の絵 2 枚の作り方と商用条件は、この台帳に記録がない（ストアや広告に出す前にユーザーが確かめる）。
+
+## 2026-12-07 水彩のキービジュアル（ユーザーの指示、画像生成 AI なし）
+GraphicMCP の「白を生かした水彩」（w01_nest v36 でユーザーが承認した技法）で、`assets/promo/three-soldiers.png` を描き直した。白い紙 × 水彩シミュレータ（`D: 1_App_Dev\WaterColor`）× 鉛筆のような線画。クレジットの消費なし。
+作業フォルダと手順: `D: 1_App_Dev\GraphicMCP\output\kv01_three\`（`README.md`）。文字入れ: `python scripts/assets/compose-keyvisual-watercolor.py <出力先>`。縮小版は `docs/devlog/img/2026-12-07-keyvisual-watercolor.jpg`。
+
+| ファイル | 中身 | 採用 |
+|---|---|---|
+| `assets/promo/three-soldiers-watercolor.jpg`（3344×1882） | 文字なしの水彩画。ゲームからは読み込まない | ユーザーの確認待ち |
+| `promo/2026-12-07/keyvisual-watercolor-16x9.jpg`（1920×1080） | 左上にタイトル、右下に一行 | ユーザーの確認待ち |
+| `promo/2026-12-07/keyvisual-watercolor-9x16.jpg`（1080×1920） | 上にタイトル、三人の全員を横幅に収めた | ユーザーの確認待ち |
+
+元の技法との違い: 三人を見分けられるよう、人物の色（赤・藍・緑・金）を少し多めに残した。元の絵に足先がないので、足もとは紙の白へ抜いた。元の絵の商用条件が記録にないのは、上の 2 枚と同じ。
