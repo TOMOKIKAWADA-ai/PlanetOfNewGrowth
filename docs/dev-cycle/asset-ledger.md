@@ -716,15 +716,15 @@ Tripo で作り直す案（B1-1）は残す。手作りで足りるかは、遊�
 
 ## 2026-12-07 水彩のキービジュアル（ユーザーの指示、新しい画像生成なし）
 GraphicMCP の「白を生かした水彩」（w01_nest v36 でユーザーが承認した技法）で描いた。白い紙 × 水彩シミュレータ（`D:/0001_App_Dev/WaterColor`）× 鉛筆のような線画。クレジットの消費なし。
-1 版目は `three-soldiers.png` を下絵にしたが、ユーザーの「顔つきがアニメっぽすぎる。キャラクターレファレンスに忠実に」で、**設定画 3 枚（本体の `assets/promo/references/`、git に入れていない）を下絵にした 2 版目**へ描き直した。顔は線を抽出し直さず、設定画の目・鼻・口の描写をそのまま使い、髪と服の色も設定画に合わせた。
-作業フォルダと手順: `D:/0001_App_Dev/GraphicMCP/output/kv02_ref/`（`README.md`。1 版目は `kv01_three/`）。文字入れ: `python scripts/assets/compose-keyvisual-watercolor.py <出力先>`。縮小版は `docs/devlog/img/2026-12-07-keyvisual-watercolor.jpg`。
+1 版目は `three-soldiers.png` が下絵、2 版目は設定画 3 枚が下絵。2 版目を一度採用したあと、2026-12-08 にユーザーが「やっぱり前のほうがよかったかも。全面的に描きなおさず、少し目を小さくする感じで」と言ったので、**1 版目の目だけを縮めた 3 版目**にした（横 90%・縦 86%。キイチゴの目のまわりの茶色いにじみも肌色に戻した。ほかの塗りと線は 1 版目のまま）。
+作業フォルダと手順: `D:/0001_App_Dev/GraphicMCP/output/kv01_three/`（`README.md`、目は `07_eyes.py`。2 版目は `kv02_ref/`）。文字入れ: `python scripts/assets/compose-keyvisual-watercolor.py <出力先>`。縮小版は `docs/devlog/img/2026-12-07-keyvisual-watercolor.jpg`。
 
 | ファイル | 中身 | 採用 |
 |---|---|---|
-| `assets/promo/trio-watercolor-wide.jpg`（3344×1882） | 文字なし、腰のあたりから上。ゲームからは読み込まない | 採用（2026-12-08、ユーザー「これでよい」） |
-| `assets/promo/trio-watercolor-tall.jpg`（1882×3344） | 文字なし、全身。ゲームからは読み込まない | 採用（2026-12-08、ユーザー「これでよい」） |
-| `promo/2026-12-07/keyvisual-watercolor-16x9.jpg`（1920×1080） | 左上にタイトル、右下に一行 | 採用（2026-12-08、ユーザー「これでよい」） |
-| `promo/2026-12-07/keyvisual-watercolor-9x16.jpg`（1080×1920） | 上にタイトル、三人の全身 | 採用（2026-12-08、ユーザー「これでよい」） |
-| `promo/2026-12-07/keyvisual-watercolor-v1-*.jpg` | 1 版目 | 不採用（顔がアニメ寄り） |
+| `assets/promo/three-soldiers-watercolor.jpg`（3344×1882） | 3 版目、文字なし。ゲームからは読み込まない | ユーザーの確認待ち |
+| `promo/2026-12-07/keyvisual-watercolor-16x9.jpg`（1920×1080） | 3 版目、左上にタイトル | ユーザーの確認待ち |
+| `promo/2026-12-07/keyvisual-watercolor-9x16.jpg`（1080×1920） | 3 版目、上にタイトル | ユーザーの確認待ち |
+| `promo/2026-12-07/keyvisual-watercolor-v1-*.jpg` | 1 版目（目を縮める前） | 不採用 |
+| `promo/2026-12-07/keyvisual-watercolor-v2-*.jpg` | 2 版目（設定画が下絵。文字なしの原画は b9ac068 にある） | 取り下げ |
 
-背景の淡い廃墟・蔦・茨だけは `three-soldiers.png` から取った。その絵は、本体の `assets/promo/PROMPTS.md`（git に入れていない手元のメモ）によると ImageGen（`gpt-image-2`）で作ったもの。商用条件そのものの記録はない。
+下絵の `three-soldiers.png` は、本体の `assets/promo/PROMPTS.md`（git に入れていない手元のメモ）によると、3 人の設定画を参照して ImageGen（`gpt-image-2`）で作ったもの。商用条件そのものの記録はない。
