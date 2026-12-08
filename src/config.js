@@ -524,7 +524,13 @@ export const Config = {
       stunFocus: true,
       stunFocusRange: 10,
       stunFocusAutoScale: 0.25,
-      stunFocusEggShot: false
+      stunFocusEggShot: false,
+      // A24 (2026-12-06): a tadpole line was hard to see (small, dark fish on dark water). When a line is sent,
+      // a pale strip shows its whole route on the water for the time it swims, and each swimming tadpole drags
+      // a white wake. false (or URL ?tadpoleLine=0) for the old look (only the ring at the mother).
+      streamTelegraph: true,
+      streamTelegraphWidth: 1.3,
+      streamTelegraphOpacity: 0.42
     },
     // Chapter 4's swarm mother is three sisters joined by threads of light, each with hpShare of a mother's HP.
     // A sister brought to 0 only falls down; unless the rest fall within reviveSeconds she stands up again with

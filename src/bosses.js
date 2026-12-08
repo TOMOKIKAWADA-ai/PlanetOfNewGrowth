@@ -427,6 +427,17 @@ export function floodgateStreamPoints(from, toward, count, start, spacing) {
   return { direction: { x: dx, z: dz }, points };
 }
 
+// オタマジャクシの列が泳ぐ道のりのうち、水の上に続く長さ（A24、2026-12-06）。start から direction へ step ごとに
+// 確かめ、最初に陸に当たる手前で止める。通り道の帯をこの長さで描く。
+export function floodgateStreamPathLength(start, direction, travel, isWater, step = 0.5) {
+  let length = 0;
+  for (let d = step; d <= travel + 1e-6; d += step) {
+    if (!isWater({ x: start.x + direction.x * d, z: start.z + direction.z * d })) break;
+    length = d;
+  }
+  return length;
+}
+
 // ---- 白蓮の核（最終章） ----
 // 核と花弁をつなぐ。花弁 i は species[i] を産む。最初の産卵は少しずつずらす。
 export function linkLotus(core, petals, species, cfg = Config.boss.whiteLotusCore) {

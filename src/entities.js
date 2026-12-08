@@ -3643,7 +3643,10 @@ export class Enemy {
     this.distanceSqToPlayer = horizontalDistanceSq(this.position, this.game.player.position);
     // 産卵獣の体（と、それを使う仮の鳴き）は後ろ向きに作られている
     const backwards = this.type === 'spawner' || (this.type === 'crier' && !this.tripoModel);
-    this.model.rotation.y = angleToXZ(this.position, this.game.player.position) + (backwards ? Math.PI : 0);
+    // 列で泳ぐオタマジャクシは泳ぐ向きを見る（プレイヤーを見ると、通り過ぎたあと後ろ向きに泳いで見える）
+    this.model.rotation.y = this.stream?.timer > 0
+      ? Math.atan2(this.stream.x, this.stream.z)
+      : angleToXZ(this.position, this.game.player.position) + (backwards ? Math.PI : 0);
     if (this.modelActions.walk) this.updateLocomotionAnimation(dt);
     else if (this.type === 'vine') this.animateVineModel(dt);
     else this.model.position.y = (this.model.userData.baseY ?? 0) + Math.abs(Math.sin(this.game.elapsed * (this.type === 'spawner' ? 12 : 7))) * 0.06;

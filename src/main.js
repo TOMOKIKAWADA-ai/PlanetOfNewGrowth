@@ -19,7 +19,7 @@ import { Egg, Enemy, ExperienceOrb, installPickupModel, Player, Projectile } fro
 import { InputState } from './input.js';
 import { angleToXZ, clamp, horizontalDistanceSq, normalizeXZ, randomPointInCircle, randRange, TAU } from './math.js';
 import {
-  createTideState, floodgateStreamPoints, getBossName, getBossType, linkLotus, linkSwarm, lotusInhalePull, lotusTargetable, swarmPositions,
+  createTideState, floodgateStreamPoints, floodgateStreamPathLength, getBossName, getBossType, linkLotus, linkSwarm, lotusInhalePull, lotusTargetable, swarmPositions,
   tideClearOfShockwave, tideHitsPlayer, updateTide
 } from './bosses.js';
 import { PlayerTrail } from './footprints.js';
@@ -648,6 +648,9 @@ class Game {
     // ?stunFocus=0 で、水門の母の気絶中に射撃が母を優先して狙うの（A24）を止めて比べられる
     const stunFocusFromUrl = new URLSearchParams(window.location.search).get('stunFocus');
     if (stunFocusFromUrl !== null) Config.boss.floodgateMother.stunFocus = stunFocusFromUrl !== '0';
+    // ?tadpoleLine=0 で、オタマジャクシの列の通り道の帯と白い引き波（A24 の続き、2026-12-06）を止めて比べられる
+    const tadpoleLineFromUrl = new URLSearchParams(window.location.search).get('tadpoleLine');
+    if (tadpoleLineFromUrl !== null) Config.boss.floodgateMother.streamTelegraph = tadpoleLineFromUrl !== '0';
     // ?stunCam=0 で、水門の母の気絶中にカメラを母へ寄せるの（A49）を止めて比べられる
     const stunCamFromUrl = new URLSearchParams(window.location.search).get('stunCam');
     if (stunCamFromUrl !== null) Config.camera.stunFocus.enabled = stunCamFromUrl !== '0';
@@ -3192,6 +3195,7 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
     this.floodgateStats.streams += 1;
     mother.playCreatureOneShot?.('attack');
     const { direction, points } = floodgateStreamPoints(mother.position, this.player.position, count, cfg.streamStart, cfg.streamSpacing);
+    const line = [];
     for (const point of points) {
       const position = new THREE.Vector3(point.x, 0, point.z);
       if (!this.isWaterPosition(position)) break;
@@ -3202,8 +3206,99 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
       tadpole.lifeTimer = cfg.streamSeconds + cfg.streamLinger;
       tadpole.matureTimer = Infinity;
       this.floodgateStats.tadpoles += 1;
+      line.push(tadpole);
     }
     this.spawnRingEffect(mother.position, 3.2, 0x5fd0ff, 0.55, 0.45);
+    if (cfg.streamTelegraph && line.length > 0) this.spawnTadpoleLineEffect(points[0], direction, line, cfg);
+  }
+
+  // 帯（縁と両端がぼける）と引き波（魚の後ろへ開く 2 本の筋）の絵。1 度だけ作って使い回す。
+  getTadpoleLineTextures() {
+    if (this.tadpoleLineTextures) return this.tadpoleLineTextures;
+    const paint = (width, height, alphaAt) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      const image = context.createImageData(width, height);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          image.data[i] = image.data[i + 1] = image.data[i + 2] = 255;
+          // side: 中心 0・縁 1、back: 泳ぐ向きの先 0・後ろ 1
+          image.data[i + 3] = 255 * clamp(alphaAt(Math.abs((x + 0.5) / width * 2 - 1), (y + 0.5) / height), 0, 1);
+        }
+      }
+      context.putImageData(image, 0, 0);
+      return new THREE.CanvasTexture(canvas);
+    };
+    this.tadpoleLineTextures = {
+      strip: paint(32, 128, (side, back) => (1 - side ** 3) * Math.min(1, back / 0.08, (1 - back) / 0.08)),
+      wake: paint(64, 128, (side, back) => {
+        const arm = Math.exp(-(((side - 0.12 - back * 0.68) / (0.1 + back * 0.06)) ** 2));
+        const foam = 0.45 * Math.exp(-((side / (0.16 + back * 0.4)) ** 2));
+        return (arm + foam) * (1 - back) ** 0.8 * Math.min(1, back / 0.06);
+      })
+    };
+    return this.tadpoleLineTextures;
+  }
+
+  // A24（2026-12-06）: オタマジャクシの列の通り道を水面の淡い帯で示し、泳いでいる間は 1 匹ずつ白い引き波を付ける。
+  // 帯は先頭が泳ぎ切る所まで（陸かマップの縁で切る）で、列が止まると消える。
+  spawnTadpoleLineEffect(start, direction, tadpoles, cfg) {
+    const travel = cfg.streamSpacing * (tadpoles.length - 1) + cfg.streamSpeed * cfg.streamSeconds;
+    const probe = new THREE.Vector3();
+    // マップの外も水の判定になるので、敵が動ける縁（半径 - 1.2）で止める
+    const length = floodgateStreamPathLength(start, direction, travel, (p) => (
+      Math.hypot(p.x, p.z) <= Config.map.radius - 1.2 && this.isWaterPosition(probe.set(p.x, 0, p.z))));
+    // 寝かせた板の上端（テクスチャの上）が泳ぐ向きになる角度
+    const angle = Math.atan2(direction.x, direction.z);
+    const textures = this.getTadpoleLineTextures();
+    const group = new THREE.Group();
+    group.name = 'TadpoleLineTelegraph';
+    const opacity = cfg.streamTelegraphOpacity;
+    const stripMaterial = new THREE.MeshBasicMaterial({ map: textures.strip, color: 0xbff4ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+    if (length > 0.5) {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(cfg.streamTelegraphWidth, length), stripMaterial);
+      strip.rotation.x = -Math.PI / 2;
+      strip.rotation.z = angle + Math.PI;
+      strip.position.set(start.x + direction.x * length * 0.5, 0.1, start.z + direction.z * length * 0.5);
+      strip.renderOrder = 3;
+      group.add(strip);
+    }
+    const wakeGeometry = new THREE.PlaneGeometry(1.5, 2.8);
+    const wakes = tadpoles.map((tadpole) => {
+      const material = new THREE.MeshBasicMaterial({ map: textures.wake, color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+      const mesh = new THREE.Mesh(wakeGeometry, material);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.rotation.z = angle + Math.PI;
+      mesh.renderOrder = 4;
+      group.add(mesh);
+      return { tadpole, mesh, material };
+    });
+    this.scene.add(group);
+    const duration = cfg.streamSeconds + 0.35;
+    this.effects.push({
+      object: group,
+      life: duration,
+      duration,
+      update(effect, dt) {
+        effect.life -= dt;
+        const t = clamp(1 - effect.life / effect.duration, 0, 1);
+        const fadeIn = Math.min(1, t / 0.08);
+        const fadeOut = Math.min(1, effect.life / 0.35);
+        stripMaterial.opacity = opacity * fadeIn * fadeOut * (0.8 + Math.sin(t * Math.PI * 10) * 0.2);
+        for (const wake of wakes) {
+          const { tadpole, mesh, material } = wake;
+          const swimming = !tadpole.dead && tadpole.stream?.timer > 0;
+          material.opacity = swimming ? 0.62 * fadeIn : Math.max(0, material.opacity - dt * 3);
+          if (!swimming) continue;
+          // 引き波は魚の少し後ろに伸ばす
+          mesh.position.set(tadpole.position.x - direction.x * 1.1, 0.14, tadpole.position.z - direction.z * 1.1);
+          mesh.scale.x = 0.85 + Math.sin(t * Math.PI * 18 + tadpole.position.x) * 0.15;
+        }
+      }
+    });
   }
 
   // Great wave (src/bosses.js updateTide): on water stages the boss floods the whole map after a countdown.

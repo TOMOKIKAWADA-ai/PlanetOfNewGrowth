@@ -201,3 +201,13 @@ test('the great wave never builds while the mother egg is charging or just relea
   assert.equal(tideClearOfShockwave(mother('idle', 6), cfg, 10), true);
   assert.equal(tideClearOfShockwave(mother('idle', 0.5, BOSS_TYPES.floodgateMother), cfg, 10), true, 'no shockwave to avoid');
 });
+
+test('a tadpole line route is drawn only as far as the water goes', async () => {
+  const { floodgateStreamPathLength } = await import('../src/bosses.js');
+  const allWater = () => true;
+  assert.equal(floodgateStreamPathLength({ x: 0, z: 0 }, { x: 1, z: 0 }, 6, allWater), 6);
+  // Land from x = 4 on: the strip stops at the last water step before it.
+  const shore = (p) => p.x < 4;
+  assert.equal(floodgateStreamPathLength({ x: 0, z: 0 }, { x: 1, z: 0 }, 10, shore), 3.5);
+  assert.equal(floodgateStreamPathLength({ x: 0, z: 0 }, { x: 0, z: 1 }, 10, () => false), 0);
+});
