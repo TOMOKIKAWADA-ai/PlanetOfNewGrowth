@@ -1,6 +1,7 @@
 // 足跡（E8）の手応えを、人がよくやる動き方ごとに数値で確かめる（A23、2026-11-20）。
 // ブラウザやボットを使わず、ゲームと同じ PlayerTrail / advanceFootprint で足跡 1 体を動かす。
 // 使い方: node scripts/sim-footprint.mjs [--delay 2.6] [--speed 7.6] [--seconds 30] [--runs 40] [--count 1] [--spread 0]
+//   --look 4 --reaction 0.35: 「見て避ける人」の行（A48、2026-12-08）で、避け始める距離と反応の遅れ（秒）
 // 出力: 動き方ごとの「触れた割合」「最初に触れるまでの秒」「30 秒で触れた回数」「見失った回数」。
 import { Config } from '../src/config.js';
 import { PlayerTrail, advanceFootprint } from '../src/footprints.js';
@@ -75,9 +76,64 @@ const patterns = {
   }
 };
 
+// 見て避ける人（A48）。ふだんは半径 r の円を回り（r = 0 ならその場で撃つ）、look 以内に足跡が見えたら
+// reaction 秒遅れて、見えた足跡から離れる向きへ 0.8 秒走り、そこからまた円を回り始める。
+// 見るのは画面のどこにいる足跡でもよい（見下ろし型なので後ろも見える）。
+const look = arg('look', 4);
+const reaction = arg('reaction', 0.35);
+function makeDodger(r) {
+  return () => {
+    const me = { x: r, z: 0, grounded: true };
+    let center = { x: 0, z: 0 };
+    let dodge = null;
+    let dodges = 0;
+    const seen = [];
+    let last = 0;
+    const path = (t, bodies = []) => {
+      const step = playerSpeed * Math.max(0, t - last);
+      last = t;
+      seen.push({ t, me: { x: me.x, z: me.z }, at: bodies.map((b) => ({ x: b.pos.x, z: b.pos.z })) });
+      while (seen.length > 1 && seen[1].t <= t - reaction) seen.shift();
+      if (!dodge && seen[0].t <= t - reaction) {
+        let ax = 0;
+        let az = 0;
+        for (const at of seen[0].at) {
+          const dx = seen[0].me.x - at.x;
+          const dz = seen[0].me.z - at.z;
+          const d = Math.hypot(dx, dz);
+          if (d > look || d < 1e-6) continue;
+          ax += dx / (d * d);
+          az += dz / (d * d);
+        }
+        const len = Math.hypot(ax, az);
+        if (len > 1e-6) {
+          dodge = { x: ax / len, z: az / len, until: t + 0.8 };
+          dodges += 1;
+        }
+      }
+      if (dodge) {
+        me.x += dodge.x * step;
+        me.z += dodge.z * step;
+        if (t >= dodge.until) {
+          // 走ってきた向きのまま次の円に入る
+          center = { x: me.x - dodge.z * r, z: me.z + dodge.x * r };
+          dodge = null;
+        }
+      } else if (r > 0) {
+        const angle = Math.atan2(me.z - center.z, me.x - center.x) + step / r;
+        me.x = center.x + Math.cos(angle) * r;
+        me.z = center.z + Math.sin(angle) * r;
+      }
+      return me;
+    };
+    path.dodges = () => dodges;
+    return path;
+  };
+}
+
 function simulate(makePath, seed) {
   const random = makeRandom(seed);
-  const path = makePath;
+  const path = makePath.perRun ? makePath.perRun() : makePath;
   const trail = new PlayerTrail(cfg.trailSeconds, cfg.trailSampleInterval);
   // 戦い始めて 4 秒は道だけ残し、そのあと 6〜12 離れた所に足跡が孵る。
   const warmup = 4;
@@ -85,7 +141,7 @@ function simulate(makePath, seed) {
     const p = path(t);
     trail.record(t, p.x, p.z, p.grounded);
   }
-  const start = path(warmup);
+  const start = { ...path(warmup) };
   const bodies = [];
   for (let k = 0; k < count; k++) {
     const angle = random() * Math.PI * 2;
@@ -102,7 +158,7 @@ function simulate(makePath, seed) {
   let firstHit = null;
   let hits = 0;
   for (let t = warmup; t < warmup + seconds; t += dt) {
-    const p = path(t);
+    const p = path(t, bodies);
     trail.record(t, p.x, p.z, p.grounded);
     for (const body of bodies) {
       const pos = body.pos;
@@ -129,7 +185,7 @@ function simulate(makePath, seed) {
       }
     }
   }
-  return { firstHit, hits, lost };
+  return { firstHit, hits, lost, dodges: path.dodges?.() ?? 0 };
 }
 
 const list = [
@@ -140,7 +196,10 @@ const list = [
   ['円 r=10', patterns.circle(10)],
   ['走って止まる', patterns.stopgo()],
   ['まっすぐ逃げる', patterns.straight()],
-  ['円 r=6＋時々鳥', patterns.circleFly()]
+  ['円 r=6＋時々鳥', patterns.circleFly()],
+  ['見て避ける・その場', { perRun: makeDodger(0) }],
+  ['見て避ける・円 r=3', { perRun: makeDodger(3) }],
+  ['見て避ける・円 r=6', { perRun: makeDodger(6) }]
 ];
 
 console.log(`足跡 ${count} 体: 遅れ ${cfg.delaySeconds}〜${(cfg.delaySeconds + (count > 1 ? cfg.delaySpread : 0)).toFixed(1)} 秒・速さ ${cfg.speed}・プレイヤー ${playerSpeed}・${seconds} 秒 × ${runs} 回`);
@@ -154,8 +213,9 @@ for (const [name, path] of list) {
   const median = firsts.length ? firsts[Math.floor(firsts.length / 2)] : null;
   const avgHits = results.reduce((s, r) => s + r.hits, 0) / runs;
   const avgLost = results.reduce((s, r) => s + r.lost, 0) / runs;
-  const row = { name, touchedRate: touched.length / runs, median, avgHits, avgLost };
+  const avgDodges = results.reduce((s, r) => s + r.dodges, 0) / runs;
+  const row = { name, touchedRate: touched.length / runs, median, avgHits, avgLost, avgDodges };
   rows.push(row);
-  console.log(`${name} | ${touched.length}/${runs} | ${median === null ? '—' : median.toFixed(1) + ' 秒'} | ${avgHits.toFixed(1)} | ${avgLost.toFixed(1)}`);
+  console.log(`${name} | ${touched.length}/${runs} | ${median === null ? '—' : median.toFixed(1) + ' 秒'} | ${avgHits.toFixed(1)} | ${avgLost.toFixed(1)}${avgDodges ? ` | 避けた ${avgDodges.toFixed(1)} 回` : ''}`);
 }
 if (args.includes('--json')) console.log(JSON.stringify({ cfg: { delay: cfg.delaySeconds, speed: cfg.speed }, rows }));
