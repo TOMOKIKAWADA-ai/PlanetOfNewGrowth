@@ -172,6 +172,15 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     }
     return best;
   };
+  // A52: how often an egg was due to hatch, and how often the enemy cap swallowed it (hurrying eggs does nothing then).
+  stats.hatches = { due: 0, blocked: 0 };
+  const spawnEnemyFromEgg = game.spawnEnemyFromEgg;
+  game.spawnEnemyFromEgg = function (egg) {
+    const spawned = spawnEnemyFromEgg.call(this, egg);
+    stats.hatches.due += 1;
+    if (!spawned) stats.hatches.blocked += 1;
+    return spawned;
+  };
   const crierBorn = new Map();
   stats.crierLifetimes = [];
   const onCrierCry = game.onCrierCry;
@@ -605,6 +614,7 @@ function summarize(game, stats) {
     } : null,
     vine: game.vineStats?.windups ? { ...game.vineStats } : null,
     footprints: game.footprintStats?.spawned ? { ...game.footprintStats } : null,
+    hatches: stats.hatches ?? null,
     criers: game.crierStats?.spawned ? { ...game.crierStats, lifetimes: stats.crierLifetimes ?? [] } : null,
     hands: game.handStats?.spawned ? { ...game.handStats, heldSeconds: Math.round(game.handStats.heldSeconds * 10) / 10 } : null,
     splitshells: game.splitshellStats?.spawned ? { ...game.splitshellStats } : null,

@@ -22,6 +22,7 @@ import {
   createTideState, floodgateStreamPoints, floodgateStreamPathLength, getBossName, getBossType, linkLotus, linkSwarm, lotusInhalePull, lotusTargetable, swarmPositions,
   tideClearOfShockwave, tideHitsPlayer, updateTide
 } from './bosses.js';
+import { pickCryHatchEggs } from './crier.js';
 import { PlayerTrail } from './footprints.js';
 import { ObjectPool } from './object-pool.js';
 import { buildWaveTimes, pacingPhase } from './pacing.js';
@@ -662,8 +663,15 @@ class Game {
     }
     this.trailMarkTimer = 0;
     this.criersActive = Config.enemy.crier.enabled && this.stageId >= Config.enemy.crier.fromChapter;
+    // ?crierChance=0.1&crierAdvance=3&crierMature=4 で、鳴きの出る割合と、1 回の鳴き声で卵を早める秒（A52）を変えて比べられる
+    for (const [key, prop] of [['crierChance', 'chance'], ['crierAdvance', 'hatchAdvanceSeconds'], ['crierMature', 'maturityAdvanceSeconds']]) {
+      const value = Number(new URLSearchParams(window.location.search).get(key));
+      if (value > 0) Config.enemy.crier[prop] = value;
+    }
+    const crierHatchFromUrl = new URLSearchParams(window.location.search).get('crierHatch');
+    if (crierHatchFromUrl !== null && Number(crierHatchFromUrl) >= 0) Config.enemy.crier.hatchCount = Number(crierHatchFromUrl);
     this.crierHintShown = false;
-    this.crierStats = { spawned: 0, cries: 0, eggsHurried: 0, diveKills: 0 };
+    this.crierStats = { spawned: 0, cries: 0, eggsHurried: 0, eggsHatched: 0, diveKills: 0 };
     this.handsActive = Config.enemy.hand.enabled && this.stageId >= Config.enemy.hand.fromChapter;
     this.handHintShown = false;
     this.handStats = { spawned: 0, windups: 0, misses: 0, grabs: 0, shaken: 0, timeouts: 0, freed: 0, heldSeconds: 0 };
@@ -2020,6 +2028,7 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
       this.spawnHitSpark(egg.position, CRIER_RING_COLOR);
       hurried++;
     }
+    this.hatchEggsByCry(crier);
     this.crierStats.cries += 1;
     this.crierStats.eggsHurried += hurried;
     this.spawnRingEffect(crier.position, cfg.cryRadius, CRIER_RING_COLOR, 0.78, 0.5);
@@ -2028,6 +2037,23 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
     if (distanceSq < 40 * 40) {
       if (Config.audio.newSfx) this.playSfx('crierCry', { volume: 0.55, cooldown: 0.6 });
       else this.playSfx('motherRelease', { volume: 0.32, cooldown: 0.6 });
+    }
+  }
+
+  // A52: the cry hatches an egg on the spot, past the phase's enemy cap (see pickCryHatchEggs for the limits).
+  hatchEggsByCry(crier) {
+    if (this.enemySpawnPauseTimer > 0) return;
+    const eggs = pickCryHatchEggs({
+      eggs: this.eggs, enemies: this.enemies, crierPosition: crier.position, playerPosition: this.player.position,
+      cfg: Config.enemy.crier, enemyMax: Config.map.enemyMax
+    });
+    for (const egg of eggs) {
+      const enemy = this.spawnEnemy(egg.aquatic ? 'tadpole' : 'chaser', egg.position, egg, { ignoreCap: true });
+      enemy.calledByCrier = true;
+      egg.hatchTimer = randRange(Config.egg.hatchMin, Config.egg.hatchMax);
+      this.spawnRingEffect(egg.position, 2.2, CRIER_RING_COLOR, 0.9, 0.45);
+      if (Config.audio.newSfx) this.playSfx('eggHatch', { volume: 0.5, cooldown: 0.6 });
+      this.crierStats.eggsHatched += 1;
     }
   }
 

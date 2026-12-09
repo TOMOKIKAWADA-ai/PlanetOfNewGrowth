@@ -815,6 +815,12 @@ export const Config = {
       hatchAdvanceSeconds: 3,
       maturityAdvanceSeconds: 4,
       birdDiveTarget: true,
+      // 鳴くたびに、輪の中の熟した卵を hatchCount 個その場で孵す（A52、2026-12-09）。敵の数の上限（stageBeats の enemyCap）で
+      // 孵るはずの卵の 9 割が止まっていて、早めるだけでは何も起きなかったので、この分だけ上限を超えて出る（enemyMax は守る）。
+      // プレイヤーが hatchPlayerRange 以内のときだけ、同時に hatchMaxAlive 体まで。0 か URL の ?crierHatch=0 で元どおり
+      hatchCount: 1,
+      hatchPlayerRange: 24,
+      hatchMaxAlive: 6,
       // 膨らむあいだの輪（A26、2026-11-25）。true: 最初から半径 cryRadius の太い輪が濃くなっていく。
       // false: 元の、中心から広がりながら薄れる細い輪（いっぱいに広がる頃には消えていて範囲が読みにくかった）。
       fixedSwellRing: true,
