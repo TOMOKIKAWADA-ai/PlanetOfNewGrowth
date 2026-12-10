@@ -688,6 +688,9 @@ class Game {
       Config.enemy.hand.approachKnockbackScale = 1;
       Config.enemy.hand.windupKnockbackScale = 1;
     }
+    // ?handWindup=0.8 で、手の予兆の秒数（A53）を変えて比べられる
+    const handWindupFromUrl = Number(new URLSearchParams(window.location.search).get('handWindup'));
+    if (handWindupFromUrl > 0) Config.enemy.hand.windupSeconds = handWindupFromUrl;
     this.rootsuckersActive = Config.enemy.rootsucker.enabled && this.stageId >= Config.enemy.rootsucker.fromChapter;
     this.rootsuckerHintShown = false;
     this.dryGroundHintShown = false;

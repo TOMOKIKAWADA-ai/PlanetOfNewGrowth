@@ -843,7 +843,11 @@ export const Config = {
       xp: 9,
       walkAnimationSpeed: 1.2,
       reach: 5,
-      windupSeconds: 0.8,
+      // 予兆の秒数。A53（2026-12-10）で 0.8 → 1.0。反応の遅れをつけた試験（scripts/check-hand-reaction.mjs）で、
+      // 0.8 秒だと横を通り過ぎるときに 0.5 秒で反応しても必ず掴まれた（人の反応はふつう 0.4〜0.6 秒）。
+      // 1.0 秒なら 0.5 秒の反応で逃げられ、止まっているか正面から歩いて突っ込んだときだけ掴まれる。
+      // 0.8 で元どおり。URL の ?handWindup=0.8 でも比べられる。
+      windupSeconds: 1.0,
       holdSeconds: 3.5,
       grabSlow: 0.35,
       grabDamage: 5,
