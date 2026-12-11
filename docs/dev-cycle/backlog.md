@@ -124,7 +124,8 @@
 - [~] B1-8 第4章の新種の専用の見た目（今は既存の敵の色違い）。2026-11-02: 手の元絵を `sd_xl_base_1.0` で作った（`assets_src/3d/2026-11-02-hand/`、第一候補 `hand-front-v2-103.png`）。続き: (1) Tripo での生成（判断待ち、1体 120 クレジット）、(2) 届いた GLB を Blender で整形し、腕を伸ばす動き（予兆）と掴む動きを付けて `Config` で切り替えられるように入れる、(3) 鳴き（膨らむ体）の元絵
 - [ ] B1-4 弾の見た目（Projectile の球）
 - [ ] B1-5 卵の遠景用の簡易表示（`EGG_LOD_GEOMETRY`）
-- [~] B1-6 水没ステージの装飾（葦・草・岩の Primitive）（2026-11-23 岸と島の岩（茶色に緑の斑の obj_008_rtp）を、Blender で手作りした灰緑の濡れた石の寄せ集めに置き換えた。`scripts/blender/build_shore_rocks.py`、`Config.visuals.handmadeShoreRocks`（`?shoreRocks=0` で元の岩）。続き: 水際の睡蓮の葉・浅瀬の小石、葦の板の見直し）
+- [x] B1-6 水没ステージの装飾（葦・草・岩の Primitive）（2026-12-11 水面に睡蓮の葉の群れ（14 群・60 枚前後）と水際の小石 90 個を足した。`src/waterShoreDecor.js`、`Config.visuals.waterLilyPads`（`?lilyPads=0` で置かない）。岸の石は手作りのまま（Tripo で作り直す案はクレジットがかかるのでやめた）。葦の板は今の見た目で浮いていないので、見直しはしない）（2026-11-23 岸と島の岩（茶色に緑の斑の obj_008_rtp）を、Blender で手作りした灰緑の濡れた石の寄せ集めに置き換えた。`scripts/blender/build_shore_rocks.py`、`Config.visuals.handmadeShoreRocks`（`?shoreRocks=0` で元の岩））
+- [ ] B1-11 睡蓮の葉が魚の姿や水の敵（オタマジャクシなど）を隠さないか、人が遊んで確かめる（B1-6 で発見）。葉は水面の上にあるので、真下の魚は隠れる。気になれば、葉を半透明にするか、数を減らす（`WATER_STAGE_LILY_CLUSTERS`）
 - [x] B1-7（2026-11-16。Blender で手作り（`scripts/blender/build_chapter1_pump.py`、`assets/background/chapter1_pump.glb`）。第1章の出発点の北東に置き、はずみ車が回り水の窓が光る。見た目だけで当たり判定なし。`Config.visuals.chapterPump` / `?pump=0`。当たり判定を付けるか、Tripo の質感に替えるかは判断待ち）第1章の舞台のポンプ（物語の中心なので、戦場の目印として置く）
 - [ ] B1-9 ポンプのまわりの仕上げ（B1-7 の続き、判断の結果しだい）：(1) 当たり判定（`registerBuildingObstacle` を使うと耐久値が付いて壊れるので、壊れない障害物として別に足す）、(2) 送水管を地面に沿って外へ延ばす、(3) 母卵がポンプの近くに出るようにするか（台本「ポンプの脇で、巨大な卵が脈打っていた」。今は出発点から最も遠い所に出る）
 - [x] B1-8（2026-11-12 閉じた。新種の体は Tripo の 8 体でそろい、Forge の元絵はもう要らない。ジョブのファイルは残してある）群れ鳥・割れ殻の Tripo 用の元絵（2026-11-05 に Forge で作ろうとしたが、Forge がモデルの読み込みで落ちた。そのとき空きメモリが 2.6 GB しかなかった（Photoshop が 15.5 GB）。ジョブは `assets_src/3d/2026-11-05-swarmbird-splitshell/jobs.json` にあるので、メモリに空きがある日にそのまま流す。2026-11-09 も空き 3.2 GB（Affinity・Photoshop）で見送り。日取りか別の方法かを判断待ちに出した）

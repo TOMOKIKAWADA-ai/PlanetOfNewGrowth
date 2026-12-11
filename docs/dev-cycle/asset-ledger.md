@@ -609,6 +609,13 @@ Tripo で作り直す案（B1-1）は残す。手作りで足りるかは、遊�
 
 組み込み: `src/main.js` の `WATER_STAGE_SHORE_ROCKS_URL`（岸 18 か所・島 8 か所に置く。高さ 0.38〜0.85）。`Config.visuals.handmadeShoreRocks: true`。false か URL の `?shoreRocks=0` で元の岩に戻る。
 
+## 2026-12-11 水の章の睡蓮の葉と浅瀬の小石（B1-6 の続き、Three.js の形だけ、生成なし）
+画像・3D の生成ツールは使っていない（ファイルも無い）。形と色は `src/waterShoreDecor.js` のコードだけで作る。
+- 睡蓮の葉: 切れ込みのある円盤（2 重の輪、20 分割、頂点色で中心が明るく縁が暗い。放射状に明暗を交互にして葉脈に見せる）。岸から 2.2〜7.5 離れた水面に 14 群（1 群 3〜6 枚、計 60 枚前後）、水面のすぐ上（y 0.075）。葉ごとに色を少し変え、ゆっくり左右に回る。
+- 小石: 20 面体を一段細かくして平たく潰した形（位置で決まる歪み）。水際（岸から -0.3〜1.8）に 90 個、少し沈めて頭だけ水面から出す。色は灰緑・灰褐の 4 色。
+- 確認画像: `docs/devlog/img/2026-12-11-b1-6-lily-pads.png`（左が `?lilyPads=0`、右が新）。
+- 切り替え: `Config.visuals.waterLilyPads: true`。false か URL の `?lilyPads=0` で置かない。
+
 ## 2026-11-24 効果音: メニューのカーソル移動・会話の文字送り・群れ鳥が気づいたとき（B2-1 の続き）
 ツール: Stable Audio 3 Small-SFX（steps 8、CFG 1.0）。`scripts/assets/stable-audio-batch.py` で 3 音 × 4 シード（11・23・37・51）、計 12 本（読み込み込み 1 分 42 秒、GPU 最大 2.1 GB）。候補・`jobs.json`・群れ鳥の周波数の見比べ（`grid_swarmbird_alert.png`）: `assets_src/sfx/2026-11-24/`（git 対象外）。採用した 3 つの周波数の絵: `docs/devlog/img/2026-11-24-sfx-spectrum.png`。後処理は FFmpeg（1 回分のクリックだけを切り出す → 3 ms のフェードイン・短いフェードアウト）のあと `normalize-sfx.mjs`。12 本とも振り切れ・平らな雑音はなし。耳での確認はまだ。
 

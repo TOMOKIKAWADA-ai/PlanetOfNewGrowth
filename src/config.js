@@ -31,6 +31,9 @@ export const Config = {
     // 水の章の岸と島の石（2026-11-23、B1-6。Blender で手作り、scripts/blender/build_shore_rocks.py）。
     // false（または URL に ?shoreRocks=0）で元の岩（obj_008_rtp.glb）に戻る。
     handmadeShoreRocks: true,
+    // 水の章の睡蓮の葉と浅瀬の小石（2026-12-11、B1-6 の続き。src/waterShoreDecor.js、見た目だけで当たり判定なし）。
+    // false（または URL に ?lilyPads=0）で置かない。
+    waterLilyPads: true,
     // 強化アイコンの手直し版（2026-11-11 seeds の切り残しを消した版、2026-11-15 speed・pierce を太く描き直した版）。false で元の絵に戻る。
     cleanedUpgradeIcons: true,
     // 章のクリア後に選ぶ引き継ぎ強化のアイコン（2026-11-18、B4-2。新しい 6 個は scripts/assets/draw-reward-icons.py、

@@ -34,6 +34,7 @@ import { TouchControls } from './touch-controls.js';
 import { VineBindVisual, createVineEruption, updateVineEruption, vineAliveCap, vineStatsForChapter } from './vines.js';
 import { getTutorialGuide, Hud, pickUpgradeChoices } from './ui.js';
 import { MessagePriority } from './message-slot.js';
+import { createLilyPadGeometry, createPebbleGeometry, layoutLilyCluster, waterShoreDecorEnabled } from './waterShoreDecor.js';
 import {
   createWaterStageTerrainMaterial,
   createWaterSurfaceMaterial,
@@ -422,6 +423,8 @@ const WATER_STAGE_SHORE_ROCKS_URL = new URL('../assets/background/water_shore_ro
 const WATER_STAGE_SHORE_ROCKS = 18;
 const WATER_STAGE_ISLAND_ROCKS = 8;
 const WATER_STAGE_GROUND_PATCHES = 8;
+const WATER_STAGE_LILY_CLUSTERS = 14;
+const WATER_STAGE_PEBBLES = 90;
 const CHARACTER_OPTIONS = {
   tsukimi: { playerModel: 'tsukimiGlb' },
   akame: { playerModel: 'akameGlb' },
@@ -1056,6 +1059,79 @@ transformed.z += cos(uWindTime * 1.1 + windPhase * 1.3) * 0.07 * windBend;`
     }
     reeds.instanceMatrix.needsUpdate = true;
     this.scene.add(reeds);
+    if (waterShoreDecorEnabled(Config, window.location.search)) this.createWaterLiliesAndPebbles(windTime);
+  }
+
+  // B1-6 の続き（2026-12-11）: 岸から少し離れた水面に睡蓮の葉の群れ、水際の浅い所に小石。見た目だけ。
+  createWaterLiliesAndPebbles(windTime) {
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    const scale = new THREE.Vector3();
+    const position = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+
+    const pads = [];
+    for (let cluster = 0; cluster < WATER_STAGE_LILY_CLUSTERS; cluster++) {
+      const center = this.randomWaterStagePoint(2.2, 7.5, Config.map.safeRadius + 5);
+      const count = 3 + Math.floor(Math.random() * 4);
+      for (const pad of layoutLilyCluster(center, count)) {
+        if (this.waterStageShoreDistance(new THREE.Vector3(pad.x, 0, pad.z)) > 1.2) pads.push(pad);
+      }
+    }
+    const padMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0 });
+    padMaterial.onBeforeCompile = (shader) => {
+      shader.uniforms.uWindTime = windTime;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uWindTime;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+float padPhase = instanceMatrix[3].x * 0.51 + instanceMatrix[3].z * 0.29;
+float padTurn = sin(uWindTime * 0.35 + padPhase) * 0.09;
+transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) * transformed.xz;`
+        );
+    };
+    const lilies = new THREE.InstancedMesh(createLilyPadGeometry(), padMaterial, Math.max(1, pads.length));
+    lilies.name = 'WaterStageLilyPads';
+    lilies.receiveShadow = true;
+    const padTint = new THREE.Color();
+    pads.forEach((pad, index) => {
+      position.set(pad.x, 0.075, pad.z);
+      quaternion.setFromAxisAngle(up, pad.rotation);
+      scale.set(pad.size, 1, pad.size);
+      matrix.compose(position, quaternion, scale);
+      lilies.setMatrixAt(index, matrix);
+      // 葉ごとに少しだけ色を変える（若い葉は明るく、古い葉は黄ばむ）。
+      lilies.setColorAt(index, padTint.setRGB(randRange(0.82, 1.05), randRange(0.85, 1.05), randRange(0.75, 0.95)));
+    });
+    if (lilies.instanceColor) lilies.instanceColor.needsUpdate = true;
+    lilies.count = pads.length;
+    lilies.instanceMatrix.needsUpdate = true;
+    this.scene.add(lilies);
+
+    const pebbleMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0 });
+    const pebbles = new THREE.InstancedMesh(createPebbleGeometry(), pebbleMaterial, WATER_STAGE_PEBBLES);
+    pebbles.name = 'WaterStagePebbles';
+    pebbles.receiveShadow = true;
+    const color = new THREE.Color();
+    const pebbleColors = [0x5f6458, 0x4c5448, 0x6b6656, 0x55604d];
+    for (let i = 0; i < WATER_STAGE_PEBBLES; i++) {
+      const center = this.randomWaterStagePoint(-0.3, 1.8, Config.map.safeRadius + 3);
+      // 3〜4 個ずつ寄せて置くと、水際に小石の溜まりができる。
+      const offsetAngle = Math.random() * TAU;
+      const offset = Math.random() * 0.6;
+      position.set(center.x + Math.cos(offsetAngle) * offset, -0.03 - Math.random() * 0.05, center.z + Math.sin(offsetAngle) * offset);
+      quaternion.setFromEuler(new THREE.Euler(randRange(-0.15, 0.15), Math.random() * TAU, randRange(-0.15, 0.15)));
+      const size = randRange(0.25, 0.55);
+      scale.set(size * randRange(0.9, 1.4), size, size * randRange(0.8, 1.1));
+      matrix.compose(position, quaternion, scale);
+      pebbles.setMatrixAt(i, matrix);
+      color.setHex(pebbleColors[i % pebbleColors.length]);
+      pebbles.setColorAt(i, color);
+    }
+    pebbles.instanceMatrix.needsUpdate = true;
+    if (pebbles.instanceColor) pebbles.instanceColor.needsUpdate = true;
+    this.scene.add(pebbles);
   }
 
   async loadWaterStageProps() {
