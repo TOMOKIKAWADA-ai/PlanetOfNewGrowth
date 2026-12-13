@@ -105,3 +105,14 @@ export function advanceFootprint(state, trail, now, dt, cfg, position) {
   }
   return target;
 }
+
+// 道の印が残る秒数（A59）。trailMarkMatchDelay のときは、場にいる足跡のうち一番遅れの長いものが
+// その印を踏むまで残す（遅れ + trailMarkMargin）。trailMarkSeconds より短くはしない。
+// delays: 場にいる足跡の遅れ（秒）の並び。空なら trailMarkSeconds。
+export function trailMarkLifetime(cfg, delays) {
+  const base = cfg.trailMarkSeconds;
+  if (!cfg.trailMarkMatchDelay) return base;
+  let longest = 0;
+  for (const delay of delays) if (Number.isFinite(delay) && delay > longest) longest = delay;
+  return Math.max(base, longest + (cfg.trailMarkMargin ?? 0));
+}

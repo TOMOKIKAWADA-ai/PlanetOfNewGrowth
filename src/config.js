@@ -794,7 +794,12 @@ export const Config = {
       // プレイヤーの足元に、足跡がなぞる道を薄い印で残す（足跡が場にいるときだけ）
       showTrail: true,
       trailMarkInterval: 0.32,
-      trailMarkSeconds: 3.4
+      trailMarkSeconds: 3.4,
+      // 印を、場にいる足跡のうち一番遅れの長いものが踏むまで残す（A59、2026-12-13）。遅れは最長 5.6 秒なので、
+      // 3.4 秒では遅い足跡が印の消えた道を歩いてきた。印は遅れ + trailMarkMargin 秒残る（短い遅れだけなら 3.4 秒のまま）。
+      // false か URL の ?trailMatch=0 で元どおり（いつも 3.4 秒）
+      trailMarkMatchDelay: true,
+      trailMarkMargin: 0.4
     },
     // 鳴き（E10、第4章の新種）。動かず、cryInterval ごとに swellSeconds かけて膨らみ、鳴いて
     // cryRadius 以内の卵の孵化を hatchAdvanceSeconds 早める（まだ若い卵は maturityAdvanceSeconds 育てる）。

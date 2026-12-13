@@ -23,7 +23,7 @@ import {
   tideClearOfShockwave, tideHitsPlayer, updateTide
 } from './bosses.js';
 import { pickCryHatchEggs } from './crier.js';
-import { PlayerTrail } from './footprints.js';
+import { PlayerTrail, trailMarkLifetime } from './footprints.js';
 import { ObjectPool } from './object-pool.js';
 import { buildWaveTimes, pacingPhase } from './pacing.js';
 import { activeSynergies } from './synergies.js';
@@ -665,6 +665,9 @@ class Game {
       if (value > 0) thirstCfg[prop] = value;
     }
     this.trailMarkTimer = 0;
+    // ?trailMatch=0 で、足跡の道の印をいつも 3.4 秒で消す元の動き（A59 の前）に戻して比べられる
+    const trailMatchFromUrl = new URLSearchParams(window.location.search).get('trailMatch');
+    if (trailMatchFromUrl !== null) footprintCfg.trailMarkMatchDelay = trailMatchFromUrl !== '0';
     this.criersActive = Config.enemy.crier.enabled && this.stageId >= Config.enemy.crier.fromChapter;
     // ?crierChance=0.1&crierAdvance=3&crierMature=4 で、鳴きの出る割合と、1 回の鳴き声で卵を早める秒（A52）を変えて比べられる
     for (const [key, prop] of [['crierChance', 'chance'], ['crierAdvance', 'hatchAdvanceSeconds'], ['crierMature', 'maturityAdvanceSeconds']]) {
@@ -2348,11 +2351,14 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
     if (!cfg.showTrail || !grounded) return;
     this.trailMarkTimer -= dt;
     if (this.trailMarkTimer > 0) return;
-    let anyFootprint = false;
-    for (const enemy of this.enemies) if (!enemy.dead && enemy.type === 'footprint') { anyFootprint = true; break; }
-    if (!anyFootprint) return;
+    const delays = this.trailMarkDelays ??= [];
+    delays.length = 0;
+    for (const enemy of this.enemies) {
+      if (!enemy.dead && enemy.type === 'footprint') delays.push(enemy.footprint?.delay ?? cfg.delaySeconds);
+    }
+    if (!delays.length) return;
     this.trailMarkTimer = cfg.trailMarkInterval;
-    this.spawnTrailMark(player.position, cfg.trailMarkSeconds);
+    this.spawnTrailMark(player.position, trailMarkLifetime(cfg, delays));
   }
 
   spawnTrailMark(position, seconds) {

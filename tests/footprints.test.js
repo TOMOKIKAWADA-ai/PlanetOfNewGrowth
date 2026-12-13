@@ -87,3 +87,18 @@ test('a footprint with a longer delay walks further behind on the same trail', (
   assert.ok(Math.abs(near.position.x - (18 - 2.6) * 5) < 0.8, `near ${near.position.x}`);
   assert.ok(Math.abs(far.position.x - (18 - 5) * 5) < 0.8, `far ${far.position.x}`);
 });
+
+test('trail marks last until the slowest footprint has stepped on them (A59)', async () => {
+  const { trailMarkLifetime } = await import('../src/footprints.js');
+  const on = { ...cfg, trailMarkSeconds: 3.4, trailMarkMatchDelay: true, trailMarkMargin: 0.4 };
+  // 遅れが短い足跡だけなら元の 3.4 秒
+  assert.equal(trailMarkLifetime(on, [2.6]), 3.4);
+  assert.equal(trailMarkLifetime(on, []), 3.4);
+  // 一番長い遅れ + 0.4 秒
+  assert.ok(Math.abs(trailMarkLifetime(on, [2.6, 5.6, 4.1]) - 6.0) < 1e-9);
+  // 設定の範囲（2.6〜5.6 秒）の一番遅い足跡も、印の上を歩ける
+  const longest = cfg.delaySeconds + cfg.delaySpread;
+  assert.ok(trailMarkLifetime(cfg, [longest]) > longest);
+  // 切ると、いつも 3.4 秒
+  assert.equal(trailMarkLifetime({ ...on, trailMarkMatchDelay: false }, [5.6]), 3.4);
+});
