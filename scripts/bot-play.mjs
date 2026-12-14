@@ -173,12 +173,21 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     return best;
   };
   // A52: how often an egg was due to hatch, and how often the enemy cap swallowed it (hurrying eggs does nothing then).
-  stats.hatches = { due: 0, blocked: 0 };
+  // A60 (2026-12-14): split by 30-second bucket and by pacing phase, and say why it was blocked: the phase's enemyCap, or
+  // the enemyMax pause (Config.map.spawnCapPauseSeconds after the field hit 120).
+  stats.hatches = { due: 0, blocked: 0, blockedByPause: 0, byBucket: {}, byPacing: {}, capSeconds: 0 };
+  const hatchRow = (table, key) => (table[key] ??= { due: 0, blocked: 0 });
   const spawnEnemyFromEgg = game.spawnEnemyFromEgg;
   game.spawnEnemyFromEgg = function (egg) {
+    const paused = this.enemySpawnPauseTimer > 0;
     const spawned = spawnEnemyFromEgg.call(this, egg);
-    stats.hatches.due += 1;
-    if (!spawned) stats.hatches.blocked += 1;
+    const rows = [stats.hatches, hatchRow(stats.hatches.byBucket, Math.floor(this.elapsed / 30) * 30),
+      hatchRow(stats.hatches.byPacing, this.pacingState?.phase ?? 'none')];
+    for (const row of rows) {
+      row.due += 1;
+      if (!spawned) row.blocked += 1;
+    }
+    if (!spawned && paused) stats.hatches.blockedByPause += 1;
     return spawned;
   };
   const crierBorn = new Map();
@@ -517,6 +526,9 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     }
     stats.maxEggs = Math.max(stats.maxEggs, game.eggs.length);
     stats.maxEnemies = Math.max(stats.maxEnemies, game.enemies.length);
+    // A60: seconds the field sat at (or over) the current phase's enemy cap.
+    const enemyCapNow = game.nextStageBeat > 0 ? Config.map.stageBeats[game.nextStageBeat - 1].enemyCap : Config.map.initialEnemyCap;
+    if (game.enemies.length >= Math.min(Config.map.enemyMax, enemyCapNow)) stats.hatches.capSeconds += dt;
     if (stats.motherSpawnedAt === null && game.motherEgg) {
       stats.motherSpawnedAt = game.elapsed;
       mark('motherSpawn');
@@ -614,7 +626,7 @@ function summarize(game, stats) {
     } : null,
     vine: game.vineStats?.windups ? { ...game.vineStats } : null,
     footprints: game.footprintStats?.spawned ? { ...game.footprintStats } : null,
-    hatches: stats.hatches ?? null,
+    hatches: stats.hatches ? { ...stats.hatches, capSeconds: Math.round(stats.hatches.capSeconds) } : null,
     criers: game.crierStats?.spawned ? { ...game.crierStats, lifetimes: stats.crierLifetimes ?? [] } : null,
     hands: game.handStats?.spawned ? { ...game.handStats, heldSeconds: Math.round(game.handStats.heldSeconds * 10) / 10 } : null,
     splitshells: game.splitshellStats?.spawned ? { ...game.splitshellStats } : null,
