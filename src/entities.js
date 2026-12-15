@@ -1350,6 +1350,7 @@ export class Player {
       this.form = this.game.isWaterPosition(this.position) ? 'fish' : 'bird';
       this.game.cameraRig.startTransition(this.form);
       this.game.playSfx('transformBird', { volume: 0.85 });
+      if (this.form === 'bird') this.game.tryBirdFormVoice?.();
     } else {
       this.returnToHuman(true);
     }

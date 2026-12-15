@@ -1,0 +1,55 @@
+{
+  "speakers": {
+    "tsukimi": {
+      "caption": "",
+      "seed": 1951,
+      "refs": [
+        "assets_src/voice/refs/tsukimi/tsukimi-ref_04_doubt-s1301.wav",
+        "assets_src/voice/refs/tsukimi/tsukimi-ref_06_call-s1301.wav"
+      ]
+    },
+    "akame": {
+      "caption": "",
+      "seed": 2951,
+      "refs": [
+        "assets_src/voice/refs/akame/akame-ref_02_report-s2202.wav",
+        "assets_src/voice/refs/akame/akame-ref_04_refuse-s2202.wav",
+        "assets_src/voice/refs/akame/akame-ref_05_care-s2202.wav",
+        "assets_src/voice/refs/akame/akame-ref_06_call-s2202.wav"
+      ]
+    },
+    "kiichigo": {
+      "caption": "",
+      "seed": 3951,
+      "refs": [
+        "assets_src/voice/refs/kiichigo/kiichigo-ref_01_calm-s3303.wav",
+        "assets_src/voice/refs/kiichigo/kiichigo-ref_04_cheer-s3303.wav",
+        "assets_src/voice/refs/kiichigo/kiichigo-ref_06_call-s3303.wav",
+        "assets_src/voice/refs/kiichigo/kiichigo-ref_07_tired-s3303.wav"
+      ]
+    }
+  },
+  "lines": [
+    {
+      "id": "bird_form_01",
+      "speaker": "tsukimi",
+      "text": "上から探します。",
+      "style": "鳥の姿に変わって飛び立つ瞬間、落ち着いて、でも少し張りつめた声で、仲間に知らせるように短く言う。",
+      "seeds": [1951, 1952, 1953, 1954]
+    },
+    {
+      "id": "bird_form_01",
+      "speaker": "akame",
+      "text": "一撃で落とす。",
+      "style": "鳥の姿に変わって飛び立つ瞬間、低く静かに、迷いなく言い切る。感情は抑えて短く。",
+      "seeds": [2951, 2952, 2953, 2954]
+    },
+    {
+      "id": "bird_form_01",
+      "speaker": "kiichigo",
+      "text": "つつきに行こっか！",
+      "style": "鳥の姿に変わって飛び立つ瞬間、楽しそうに軽い調子で、弾むように短く言う。",
+      "seeds": [3951, 3952, 3953, 3954]
+    }
+  ]
+}

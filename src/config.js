@@ -220,6 +220,11 @@ export const Config = {
     hurtStreakHits: 4,
     hurtStreakWindow: 3,
     hurtStreakVoiceCooldown: 30,
+    // One-liner when the player turns into a bird (B3-11, added 2026-12-15; the fish form in water stays quiet).
+    // At most once per birdFormVoiceCooldown seconds of battle time, and skipped if another line played within
+    // voiceLineGap seconds. false or ?birdFormVoice=0 = none, as before.
+    birdFormVoice: true,
+    birdFormVoiceCooldown: 40,
     // B3-10 (2026-12-01): the burst-ready line waits voiceLineGap seconds after any other line (not hit cries),
     // any other line (burst, level up...) cuts the burst-ready line short, and hit cries stay quiet while the hurt-streak line plays.
     // false or ?voiceGuard=0 = lines may overlap, as before.

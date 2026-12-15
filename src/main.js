@@ -210,7 +210,8 @@ const VOICE_URLS = {
     bossDown: [new URL('../assets/audio/voice/tsukimi/boss_down_01.mp3', import.meta.url).href],
     lowHp: [new URL('../assets/audio/voice/tsukimi/low_hp_01.mp3', import.meta.url).href],
     burstReady: [new URL('../assets/audio/voice/tsukimi/burst_ready_01.mp3', import.meta.url).href],
-    hurtStreak: [new URL('../assets/audio/voice/tsukimi/hurt_streak_01.mp3', import.meta.url).href]
+    hurtStreak: [new URL('../assets/audio/voice/tsukimi/hurt_streak_01.mp3', import.meta.url).href],
+    birdForm: [new URL('../assets/audio/voice/tsukimi/bird_form_01.mp3', import.meta.url).href]
   },
   akame: {
     hit: [
@@ -236,7 +237,8 @@ const VOICE_URLS = {
     bossDown: [new URL('../assets/audio/voice/akame/boss_down_01.mp3', import.meta.url).href],
     lowHp: [new URL('../assets/audio/voice/akame/low_hp_01.mp3', import.meta.url).href],
     burstReady: [new URL('../assets/audio/voice/akame/burst_ready_01.mp3', import.meta.url).href],
-    hurtStreak: [new URL('../assets/audio/voice/akame/hurt_streak_01.mp3', import.meta.url).href]
+    hurtStreak: [new URL('../assets/audio/voice/akame/hurt_streak_01.mp3', import.meta.url).href],
+    birdForm: [new URL('../assets/audio/voice/akame/bird_form_01.mp3', import.meta.url).href]
   },
   kiichigo: {
     hit: [
@@ -262,7 +264,8 @@ const VOICE_URLS = {
     bossDown: [new URL('../assets/audio/voice/kiichigo/boss_down_01.mp3', import.meta.url).href],
     lowHp: [new URL('../assets/audio/voice/kiichigo/low_hp_01.mp3', import.meta.url).href],
     burstReady: [new URL('../assets/audio/voice/kiichigo/burst_ready_01.mp3', import.meta.url).href],
-    hurtStreak: [new URL('../assets/audio/voice/kiichigo/hurt_streak_01.mp3', import.meta.url).href]
+    hurtStreak: [new URL('../assets/audio/voice/kiichigo/hurt_streak_01.mp3', import.meta.url).href],
+    birdForm: [new URL('../assets/audio/voice/kiichigo/bird_form_01.mp3', import.meta.url).href]
   }
 };
 const BGM_ACTIVE_STATES = new Set(['loading', 'tutorial', 'playing', 'levelup', 'dying']);
@@ -4307,6 +4310,22 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
     this.lastHurtStreakVoiceAt = this.elapsed;
     hits.length = 0;
     this.playVoice('hurtStreak', { volume: 0.9, hold: true });
+    return true;
+  }
+
+  // B3-11 (2026-12-15): one line when the player turns into a bird (not the fish form). Skipped within
+  // Config.audio.birdFormVoiceCooldown seconds of the last one, or right after another line. ?birdFormVoice=0 turns it off.
+  tryBirdFormVoice() {
+    if (this._birdFormVoiceEnabled === undefined) {
+      const fromUrl = new URLSearchParams(window.location.search).get('birdFormVoice');
+      this._birdFormVoiceEnabled = fromUrl === null ? Boolean(Config.audio.birdFormVoice) : fromUrl !== '0';
+    }
+    if (!this._birdFormVoiceEnabled) return false;
+    if (this.elapsed - (this.lastBirdFormVoiceAt ?? -Infinity) < Config.audio.birdFormVoiceCooldown) return false;
+    if (this.voiceOverlapGuard && this.elapsed - (this.lastLineVoiceAt ?? -Infinity) < Config.audio.voiceLineGap) return false;
+    this.lastBirdFormVoiceAt = this.elapsed;
+    this.birdFormVoiceCount = (this.birdFormVoiceCount ?? 0) + 1;
+    this.playVoice('birdForm', { volume: 0.85 });
     return true;
   }
 
