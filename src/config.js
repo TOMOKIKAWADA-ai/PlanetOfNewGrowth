@@ -301,6 +301,9 @@ export const Config = {
       { at: 225, enemies: ['sniper', 'sniper', 'shooter', 'guardian', 'spawner', 'chaser', 'chaser'], eggs: 1, eggCap: 90, enemyCap: 120 }
     ],
     spawnCapPauseSeconds: 40,
+    // A61（2026-12-16）: 卵から孵る補充の速さの上限（src/refillLimit.js）。1 秒に perSecond 体分ずつ溜まり、burst 体分まで溜めておける。
+    // 押し寄せ（Config.pacing の surge）の間は surgeScale 倍で溜まる。ボットで比べるまでは既定で切ってある（URL の ?refillLimit=1 で入る、0 で切る）
+    refillLimit: { enabled: false, perSecond: 1.5, burst: 6, surgeScale: 1.5 },
     spawnCapResumeBudget: 1,
     hatchAcceleration: 0.85,
     hatchRateMultiplier: 1.8,

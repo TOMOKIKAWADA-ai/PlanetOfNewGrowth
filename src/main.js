@@ -26,6 +26,7 @@ import { pickCryHatchEggs } from './crier.js';
 import { PlayerTrail, trailMarkLifetime } from './footprints.js';
 import { ObjectPool } from './object-pool.js';
 import { buildWaveTimes, pacingPhase } from './pacing.js';
+import { createRefillLimiter, takeRefillToken, tickRefillLimiter } from './refillLimit.js';
 import { activeSynergies } from './synergies.js';
 import { createRunStats, recordEggBreak, recordKill } from './run-stats.js';
 import { shardScale } from './reward-feedback.js';
@@ -726,6 +727,15 @@ class Game {
     this.nextRipple = 0;
     this.waveTimes = buildWaveTimes(Config.map.stageBeats, Config.pacing);
     this.pacingState = { phase: 'calm', hatchScale: 1 };
+    // A61: 卵から孵る補充の速さの上限。?refillLimit=1 で入れる・0 で切る、?refillRate=1.5&refillBurst=6 で数字を変えて比べられる
+    const refillFromUrl = new URLSearchParams(window.location.search).get('refillLimit');
+    if (refillFromUrl !== null) Config.map.refillLimit.enabled = refillFromUrl !== '0';
+    for (const [key, prop] of [['refillRate', 'perSecond'], ['refillBurst', 'burst']]) {
+      const value = Number(new URLSearchParams(window.location.search).get(key));
+      if (value > 0) Config.map.refillLimit[prop] = value;
+    }
+    this.refillLimiter = createRefillLimiter(Config.map.refillLimit);
+    this.refillStats = { blocked: 0 };
     this.enemyGrid = new SpatialGrid(5.5);
     this.scratchEnemies = [];
     this.scratchNeighbors = [];
@@ -1911,6 +1921,7 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
     this.spawnPauseTimer = Math.max(0, this.spawnPauseTimer - dt);
     this.eggSpawnPauseTimer = Math.max(0, this.eggSpawnPauseTimer - dt);
     this.enemySpawnPauseTimer = Math.max(0, this.enemySpawnPauseTimer - dt);
+    tickRefillLimiter(this.refillLimiter, Config.map.refillLimit, dt, this.pacingState?.phase);
     this.eggsDestroyed = Math.max(0, this.eggsDestroyed - Config.map.hatchDestroyReliefFade * dt);
   }
 
@@ -1991,6 +2002,10 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
 
   spawnEnemyFromEgg(egg) {
     if (!this.canSpawnEnemy()) return null;
+    if (!takeRefillToken(this.refillLimiter, Config.map.refillLimit)) {
+      this.refillStats.blocked += 1;
+      return null;
+    }
     // B2-1: a soft crack when an egg hatches close enough to be on screen (not for the many eggs far away).
     if (Config.audio.newSfx && horizontalDistanceSq(egg.position, this.player.position) < Config.audio.eggHatchSfxRange ** 2) {
       this.playSfx('eggHatch', { volume: 0.5, cooldown: 0.6 });

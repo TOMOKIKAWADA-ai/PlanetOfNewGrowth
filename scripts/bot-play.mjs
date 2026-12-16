@@ -175,12 +175,15 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
   // A52: how often an egg was due to hatch, and how often the enemy cap swallowed it (hurrying eggs does nothing then).
   // A60 (2026-12-14): split by 30-second bucket and by pacing phase, and say why it was blocked: the phase's enemyCap, or
   // the enemyMax pause (Config.map.spawnCapPauseSeconds after the field hit 120).
-  stats.hatches = { due: 0, blocked: 0, blockedByPause: 0, byBucket: {}, byPacing: {}, capSeconds: 0 };
+  // A61 (2026-12-16): blockedByRefill = stopped by the refill-rate limit (Config.map.refillLimit), not by the cap itself.
+  stats.hatches = { due: 0, blocked: 0, blockedByPause: 0, blockedByRefill: 0, byBucket: {}, byPacing: {}, capSeconds: 0 };
   const hatchRow = (table, key) => (table[key] ??= { due: 0, blocked: 0 });
   const spawnEnemyFromEgg = game.spawnEnemyFromEgg;
   game.spawnEnemyFromEgg = function (egg) {
     const paused = this.enemySpawnPauseTimer > 0;
+    const refillBefore = this.refillStats?.blocked ?? 0;
     const spawned = spawnEnemyFromEgg.call(this, egg);
+    if ((this.refillStats?.blocked ?? 0) > refillBefore) stats.hatches.blockedByRefill += 1;
     const rows = [stats.hatches, hatchRow(stats.hatches.byBucket, Math.floor(this.elapsed / 30) * 30),
       hatchRow(stats.hatches.byPacing, this.pacingState?.phase ?? 'none')];
     for (const row of rows) {
