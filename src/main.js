@@ -727,7 +727,7 @@ class Game {
     this.nextRipple = 0;
     this.waveTimes = buildWaveTimes(Config.map.stageBeats, Config.pacing);
     this.pacingState = { phase: 'calm', hatchScale: 1 };
-    // A61: 卵から孵る補充の速さの上限。?refillLimit=1 で入れる・0 で切る、?refillRate=1.5&refillBurst=6 で数字を変えて比べられる
+    // A61: 卵から孵る補充の速さの上限（2026-12-17 から既定で入る）。?refillLimit=0 で切る・1 で入れる、?refillRate=1.5&refillBurst=6 で数字を変えて比べられる
     const refillFromUrl = new URLSearchParams(window.location.search).get('refillLimit');
     if (refillFromUrl !== null) Config.map.refillLimit.enabled = refillFromUrl !== '0';
     for (const [key, prop] of [['refillRate', 'perSecond'], ['refillBurst', 'burst']]) {

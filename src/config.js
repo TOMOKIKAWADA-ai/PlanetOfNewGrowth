@@ -302,8 +302,9 @@ export const Config = {
     ],
     spawnCapPauseSeconds: 40,
     // A61（2026-12-16）: 卵から孵る補充の速さの上限（src/refillLimit.js）。1 秒に perSecond 体分ずつ溜まり、burst 体分まで溜めておける。
-    // 押し寄せ（Config.pacing の surge）の間は surgeScale 倍で溜まる。ボットで比べるまでは既定で切ってある（URL の ?refillLimit=1 で入る、0 で切る）
-    refillLimit: { enabled: false, perSecond: 1.5, burst: 6, surgeScale: 1.5 },
+    // 押し寄せ（Config.pacing の surge）の間は surgeScale 倍で溜まる。2026-12-17 ボット（第1〜6章を各 3 回）で比べて既定で入れた
+    // （勝ち 11/18 → 14/18、被ダメージは 4 章で減った）。前のとおりにするには enabled: false か URL の ?refillLimit=0
+    refillLimit: { enabled: true, perSecond: 1.5, burst: 6, surgeScale: 1.5 },
     spawnCapResumeBudget: 1,
     hatchAcceleration: 0.85,
     hatchRateMultiplier: 1.8,
