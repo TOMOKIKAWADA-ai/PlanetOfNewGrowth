@@ -27,6 +27,7 @@ import { PlayerTrail, trailMarkLifetime } from './footprints.js';
 import { ObjectPool } from './object-pool.js';
 import { buildWaveTimes, pacingPhase } from './pacing.js';
 import { createRefillLimiter, takeRefillToken, tickRefillLimiter } from './refillLimit.js';
+import { canHatchRootsuckerAt } from './rootsuckerHatch.js';
 import { activeSynergies } from './synergies.js';
 import { createRunStats, recordEggBreak, recordKill } from './run-stats.js';
 import { shardScale } from './reward-feedback.js';
@@ -654,6 +655,9 @@ class Game {
     const spreadFromUrl = new URLSearchParams(window.location.search).get('footprintSpread');
     if (spreadFromUrl !== null && Number.isFinite(Number(spreadFromUrl))) footprintCfg.delaySpread = Number(spreadFromUrl);
     // ?stunFocus=0 で、水門の母の気絶中に射撃が母を優先して狙うの（A24）を止めて比べられる
+    // ?rootNear=18 で、吸水根がプレイヤーから 18 の中の卵からだけ孵る（A30、2026-12-20。既定は 0 でどこからでも）
+    const rootNearFromUrl = new URLSearchParams(window.location.search).get('rootNear');
+    if (rootNearFromUrl !== null && Number.isFinite(Number(rootNearFromUrl))) Config.enemy.rootsucker.hatchNearPlayer = Number(rootNearFromUrl);
     const stunFocusFromUrl = new URLSearchParams(window.location.search).get('stunFocus');
     if (stunFocusFromUrl !== null) Config.boss.floodgateMother.stunFocus = stunFocusFromUrl !== '0';
     // ?tadpoleLine=0 で、オタマジャクシの列の通り道の帯と白い引き波（A24 の続き、2026-12-06）を止めて比べられる
@@ -2026,7 +2030,7 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
     if (this.shouldHatchFootprint()) type = 'footprint';
     else if (this.shouldHatchCrier()) type = 'crier';
     else if (this.shouldHatchHand()) type = 'hand';
-    else if (this.shouldHatchRootsucker()) type = 'rootsucker';
+    else if (this.shouldHatchRootsucker(egg)) type = 'rootsucker';
     else if (this.shouldHatchSplitshell()) type = 'splitshell';
     else if (this.shouldHatchSwarmbirds()) return this.hatchSwarmFlock(egg);
     else if (type === 'chaser' && this.canSpawnVine() && Math.random() < this.vineConfig.spawnChance) type = 'vine';
@@ -2202,9 +2206,11 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
     }
   }
 
-  shouldHatchRootsucker() {
+  shouldHatchRootsucker(egg) {
     const cfg = Config.enemy.rootsucker;
-    if (!this.rootsuckersActive || this.elapsed < cfg.fromElapsed || Math.random() >= cfg.chance) return false;
+    if (!this.rootsuckersActive || this.elapsed < cfg.fromElapsed) return false;
+    if (!canHatchRootsuckerAt(egg?.position, this.player?.position, cfg.hatchNearPlayer)) return false;
+    if (Math.random() >= (cfg.hatchNearPlayer > 0 ? cfg.nearChance : cfg.chance)) return false;
     let alive = 0;
     for (const enemy of this.enemies) if (!enemy.dead && enemy.type === 'rootsucker') alive++;
     return alive < cfg.maxAlive;

@@ -67,3 +67,13 @@ test('human MP does not regenerate on dry ground but still does elsewhere', () =
   assert.equal(player.mp, before + 6);
   assert.equal(player.onDryGround, false);
 });
+
+test('rootsucker hatches only from eggs near the player when hatchNearPlayer is set (A30)', async () => {
+  const { canHatchRootsuckerAt } = await import('../src/rootsuckerHatch.js');
+  const player = new THREE.Vector3(0, 0, 0);
+  assert.equal(canHatchRootsuckerAt(new THREE.Vector3(10, 0, 10), player, 18), true);
+  assert.equal(canHatchRootsuckerAt(new THREE.Vector3(18, 0, 0), player, 18), true, 'the edge counts');
+  assert.equal(canHatchRootsuckerAt(new THREE.Vector3(15, 0, 15), player, 18), false);
+  assert.equal(canHatchRootsuckerAt(new THREE.Vector3(80, 0, 0), player, 0), true, '0 brings back hatching anywhere');
+  assert.ok(cfg.nearChance > cfg.chance, 'near-only hatching uses a higher chance to keep the count up');
+});

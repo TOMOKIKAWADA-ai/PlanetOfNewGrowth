@@ -6,6 +6,7 @@
 //   node scripts/bot-play.mjs --runs 1 --stage 3 --start 170 --record promo/YYYY-MM-DD/raw
 //   node scripts/bot-play.mjs --runs 3 --stage 2 --carry 1:pumpGuard
 //   node scripts/bot-play.mjs --runs 3 --stage 4 --style human   (A28: plays close like a person; default "keep")
+//   node scripts/bot-play.mjs --runs 3 --stage 5 --style human --rootHunt 1 --rootRange 5   (A64: goes after root suckers)
 //
 // --carry (backlog A17) starts the chapter with carry-over picks from earlier chapters, as if they had been chosen
 // on the result screen: "<chapter>:<rewardId>[+<upgradeId>]" separated by commas, e.g. "1:waterLine+multishot,2:sharpSeeds".
@@ -71,6 +72,13 @@ const style = args.style === 'human' ? 'human' : 'keep';
 const styleFlee = Number(args.styleFlee ?? 3.5);
 const styleEngage = Number(args.styleEngage ?? 6);
 const styleEggSeek = Number(args.styleEggSeek ?? 14);
+// --rootHunt 1 (A64, 2026-12-20): play like a person who has spotted a root sucker (chapter 5+). While no boss is up and
+// the bot is in human form, it walks to the nearest rooted root sucker within rootSeek (20) and holds rootRange from it
+// (5 by default: inside its dry circle once the circle has grown past 5, so the auto-shot's nearest target is the root),
+// and it does not take off to dive on eggs while such a root is near. Off by default so older numbers stay comparable.
+const rootHunt = args.rootHunt === '1';
+const rootSeek = Number(args.rootSeek ?? 20);
+const rootRange = Number(args.rootRange ?? 5);
 const recordDir = args.record ?? null;
 // --start <seconds> skips the stage clock ahead (e.g. 170 to record or check a chapter's boss without the first three minutes).
 const startAt = Number(args.start ?? 0);
@@ -87,7 +95,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 // Runs inside the page. Seeded Math.random keeps runs comparable; the bot reads game state and drives
 // the same touch-input entry points the on-screen stick uses.
-function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek }) {
+function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange }) {
   let state = seed >>> 0 || 1;
   Math.random = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
@@ -102,6 +110,11 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
   };
   stats.eggKills = {};
   stats.proximity = { close: 0, near: 0, distSum: 0, distTime: 0 };
+  // A30/A64: root suckers seen by the bot. insideSeconds counts human-form time inside any dry circle (full MP or not,
+  // unlike the game's drySeconds), huntSeconds the time spent heading for a root (--rootHunt 1). Each entry of roots is
+  // one root sucker: when it hatched, rooted, died and the circle's radius when it died.
+  stats.roots = { list: [], insideSeconds: 0, huntSeconds: 0 };
+  const rootInfo = new Map();
   // Player stats at the start, to confirm carry-over picks (--carry) took effect.
   stats.startStats = {
     maxHp: player.maxHp, maxMp: player.maxMp, shieldCharges: player.shieldCharges,
@@ -247,6 +260,12 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     };
     const die = proto.die;
     proto.die = function (reward, ...rest) {
+      if (!this.dead && this.type === 'rootsucker' && rootInfo.has(this)) {
+        const info = rootInfo.get(this);
+        info.diedAt = Math.round(game.elapsed * 10) / 10;
+        info.radius = Math.round((this.root?.radius ?? 0) * 10) / 10;
+        info.killed = Boolean(reward);
+      }
       if (!this.dead && reward) {
         stats.kills++;
         stats.killsByType[this.type] = (stats.killsByType[this.type] ?? 0) + 1;
@@ -312,6 +331,19 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     return null;
   }
 
+  // --rootHunt: the nearest rooted root sucker within rootSeek, only while in human form and no boss is up.
+  function huntRoot() {
+    if (!rootHunt || player.form !== 'human' || (game.bossEggs ?? []).some(body => !body.dead)) return null;
+    let best = null;
+    let bestD2 = rootSeek * rootSeek;
+    for (const enemy of game.enemies) {
+      if (enemy.dead || enemy.type !== 'rootsucker' || !enemy.root?.rooted) continue;
+      const d2 = (enemy.position.x - player.position.x) ** 2 + (enemy.position.z - player.position.z) ** 2;
+      if (d2 < bestD2) { bestD2 = d2; best = enemy; }
+    }
+    return best;
+  }
+
   function steer() {
     // Caught by a vine: wiggle the stick left/right about 7 times a second, a human mashing pace.
     if (player.bindTimer > 0) {
@@ -356,6 +388,11 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     const drain = drainTarget();
     if (drain) { target = drain.egg; mother = null; }
     if (!target) target = huntCrier(crierSeek);
+    let rootTarget = false;
+    if (!target) {
+      const root = huntRoot();
+      if (root) { target = root; rootTarget = true; }
+    }
     if (!target) {
       let best = Infinity;
       for (const egg of game.eggs) {
@@ -399,7 +436,7 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
       const landHug = game.isWaterStage && mother && !flood;
       const pursuit = pursuerTiming ? mother?.pursuit : null;
       const humanRange = pursuit ? (pursuit.state === 'laying' ? pursuerNear : pursuerFar) : landHug ? 2.5 : bossRange;
-      const desired = flood ? (flood.state === 'submerged' ? 0 : 4.5) : player.form === 'human' && mother ? humanRange : engaging ? styleEngage : 0;
+      const desired = flood ? (flood.state === 'submerged' ? 0 : 4.5) : player.form === 'human' && mother ? humanRange : rootTarget ? rootRange : engaging ? styleEngage : 0;
       // The further the boss, the harder the bot heads back (up to 6x), so the crowd's push cannot carry it away.
       const chasePull = chase && mother ? Math.min(6, Math.max(1, (d - desired) / 6)) : 1;
       // A22: the open shell lasts only a few seconds, so rush in hard (the crowd's push would otherwise keep the bot out
@@ -472,6 +509,8 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     const takeOffForBird = onLand && player.mp > player.maxMp * 0.45 && !(flood && nearMother)
       && (bossClose || (nearbyEggs >= 2 && !(mother && game.isWaterStage)));
     const crierNear = onLand && player.mp > player.maxMp * 0.3 && huntCrier(crierTakeOff);
+    // --rootHunt: stay human (and keep shooting) while a rooted root sucker is near, instead of flying off for eggs.
+    const rootNear = Boolean(huntRoot());
     if (player.form === 'human') {
       if (drain && drain.d2 < 26 * 26 && player.mp > 5 && !shockwaveComing) {
         // A drained egg is close: take off (or dive in) to break it before the drain ends.
@@ -502,11 +541,11 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
         stats.transforms++;
         mark('crierHunt');
         press('transform');
-      } else if (fly && takeOffForBird && !mimicClose) {
+      } else if (fly && takeOffForBird && !mimicClose && !rootNear) {
         // Bird form on land: dive on the boss when it is close, or on two eggs or more.
         stats.transforms++;
         press('transform');
-      } else if (player.mp > player.maxMp * 0.7 && nearbyEggs >= 3 && !mimicClose) {
+      } else if (player.mp > player.maxMp * 0.7 && nearbyEggs >= 3 && !mimicClose && !rootNear) {
         stats.transforms++;
         press('transform');
       }
@@ -552,6 +591,17 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
       stats.crierLifetimes.push(Math.round((game.elapsed - born) * 10) / 10);
       crierBorn.delete(enemy);
     }
+    // A30/A64: root suckers: when each hatched and rooted, and the time spent inside a dry circle in human form.
+    let insideDry = false;
+    for (const enemy of game.enemies) {
+      if (enemy.type !== 'rootsucker' || enemy.dead) continue;
+      let info = rootInfo.get(enemy);
+      if (!info) { info = { bornAt: Math.round(game.elapsed * 10) / 10, rootedAt: null, diedAt: null, radius: 0, killed: false }; rootInfo.set(enemy, info); stats.roots.list.push(info); }
+      if (info.rootedAt === null && enemy.root?.rooted) info.rootedAt = Math.round(game.elapsed * 10) / 10;
+      if (!insideDry && enemy.coversDryGround?.(player.position)) insideDry = true;
+    }
+    if (insideDry && player.form === 'human') stats.roots.insideSeconds += dt;
+    if (huntRoot()) stats.roots.huntSeconds += dt;
     // A28: how close the bot plays. Seconds with an enemy within 4 / 8, and the nearest-enemy distance summed for an average.
     let nearest = Infinity;
     for (const enemy of game.enemies) {
@@ -668,7 +718,14 @@ function summarize(game, stats) {
     hands: game.handStats?.spawned ? { ...game.handStats, heldSeconds: Math.round(game.handStats.heldSeconds * 10) / 10 } : null,
     splitshells: game.splitshellStats?.spawned ? { ...game.splitshellStats } : null,
     swarmbirds: game.swarmbirdStats?.flocks ? { ...game.swarmbirdStats, damage: Math.round(game.swarmbirdStats.damage) } : null,
-    rootsuckers: game.rootsuckerStats?.spawned ? { ...game.rootsuckerStats, drySeconds: Math.round(game.rootsuckerStats.drySeconds * 10) / 10, dryMpLost: Math.round(game.rootsuckerStats.dryMpLost) } : null,
+    rootsuckers: game.rootsuckerStats?.spawned ? {
+      ...game.rootsuckerStats, drySeconds: Math.round(game.rootsuckerStats.drySeconds * 10) / 10, dryMpLost: Math.round(game.rootsuckerStats.dryMpLost),
+      insideSeconds: Math.round(stats.roots.insideSeconds * 10) / 10, huntSeconds: Math.round(stats.roots.huntSeconds * 10) / 10,
+      // Seconds from rooting to death for the roots that died (killed or not), and the radius their circle had reached.
+      lifetimes: stats.roots.list.filter(r => r.rootedAt !== null && r.diedAt !== null).map(r => Math.round((r.diedAt - r.rootedAt) * 10) / 10),
+      deathRadii: stats.roots.list.filter(r => r.diedAt !== null).map(r => r.radius),
+      list: stats.roots.list
+    } : null,
     synergies: game.synergyStats?.activated.length ? { ...game.synergyStats } : null,
     lotus: game.lotusStats ? { ...game.lotusStats, broken: game.motherEgg?.lotus?.broken ?? 0 } : null,
     swarm: game.motherEgg?.swarm ? (() => {
@@ -736,7 +793,7 @@ try {
     await page.locator('[data-action="skip"]').click();
     if (await page.locator('#forecastStart').isVisible()) await page.locator('#forecastStart').click(); // 朝の孵化予報（Config.forecast.enabled）
     await page.waitForFunction(() => window.__botTest.game?.state === 'playing', null, { timeout: 60000 });
-    await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek });
+    await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange });
     await page.waitForFunction(() => Boolean(window.__botTest.game.outcome), null, { timeout: 15 * 60 * 1000, polling: 1000 });
     const result = await page.evaluate(summarize.toString().replace(/^function summarize/, '(function') + ')(window.__botTest.game, window.__botStats)');
     result.run = run + 1;
@@ -744,7 +801,7 @@ try {
     result.errors = errors;
     result.carry = carrySpec || null;
     results.push(result);
-    console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}${result.mimic ? ` (seen ${result.mimic.seen} aborts ${result.mimic.diveAborts} shot ${result.mimic.shot})` : ''}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.tide ? `tides ${result.tide.strikes} dodged ${result.tide.dodged} cancelled ${result.tide.cancelled}, ` : ''}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs} hpLost open/closed ${result.pursuer.hpLostOpen}/${result.pursuer.hpLostClosed} openNear ${result.pursuer.openNearSeconds}/${result.pursuer.openSeconds}s, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills} lifetimes ${result.criers.lifetimes.join('/')}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}${result.vine ? `vine windups/binds ${result.vine.windups}/${result.vine.binds} mash/cut/timeout ${result.vine.mashEscapes}/${result.vine.cuts}/${result.vine.timeouts}, ` : ''}near<4/<8 ${result.proximity.closeSeconds}/${result.proximity.nearSeconds}s avgNearest ${result.proximity.averageNearest}, ${result.rootsuckers ? `dry ${result.rootsuckers.drySeconds}s, ` : ''}voices ${Object.entries(result.voices.counts).map(([k, v]) => `${k}:${v}`).join(' ')}, maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
+    console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}${result.mimic ? ` (seen ${result.mimic.seen} aborts ${result.mimic.diveAborts} shot ${result.mimic.shot})` : ''}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.tide ? `tides ${result.tide.strikes} dodged ${result.tide.dodged} cancelled ${result.tide.cancelled}, ` : ''}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs} hpLost open/closed ${result.pursuer.hpLostOpen}/${result.pursuer.hpLostClosed} openNear ${result.pursuer.openNearSeconds}/${result.pursuer.openSeconds}s, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills} lifetimes ${result.criers.lifetimes.join('/')}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}${result.vine ? `vine windups/binds ${result.vine.windups}/${result.vine.binds} mash/cut/timeout ${result.vine.mashEscapes}/${result.vine.cuts}/${result.vine.timeouts}, ` : ''}near<4/<8 ${result.proximity.closeSeconds}/${result.proximity.nearSeconds}s avgNearest ${result.proximity.averageNearest}, ${result.rootsuckers ? `roots ${result.rootsuckers.spawned} dry ${result.rootsuckers.drySeconds}s inside ${result.rootsuckers.insideSeconds}s hunt ${result.rootsuckers.huntSeconds}s life ${result.rootsuckers.lifetimes.join('/')} r ${result.rootsuckers.deathRadii.join('/')}, ` : ''}voices ${Object.entries(result.voices.counts).map(([k, v]) => `${k}:${v}`).join(' ')}, maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
     if (run === 0) await page.screenshot({ path: 'tmp/bot/last-run.png' }).catch(() => {});
     const video = page.video();
     await context.close();
@@ -761,7 +818,7 @@ try {
 const wins = results.filter(result => result.victory);
 const average = (list, key) => list.length ? Math.round(list.reduce((sum, item) => sum + (item[key] ?? 0), 0) / list.length * 10) / 10 : null;
 const report = {
-  date: new Date().toISOString(), characterId, stageId, speed, runs, dodge, shake, mimicAware, bossRange, chase, thirstDeny, fly, pursuerTiming, crierHunt, style, startAt, carry: carrySpec || null,
+  date: new Date().toISOString(), characterId, stageId, speed, runs, dodge, shake, mimicAware, bossRange, chase, thirstDeny, fly, pursuerTiming, crierHunt, style, rootHunt, rootRange, startAt, carry: carrySpec || null,
   winRate: wins.length / results.length,
   averageKillTime: average(wins, 'motherKilledAt'),
   averageDamage: average(results, 'damageTaken'),
@@ -769,7 +826,7 @@ const report = {
   deaths: results.filter(result => result.diedAt !== null).map(result => result.diedAt),
   results
 };
-const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-${style}` : ''}${carrySpec ? `-carry-${carrySpec.replace(/[^\w]+/g, '_')}` : ''}-${Date.now()}.json`;
+const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-${style}` : ''}${rootHunt ? `-root${rootRange}` : ''}${carrySpec ? `-carry-${carrySpec.replace(/[^\w]+/g, '_')}` : ''}-${Date.now()}.json`;
 await writeFile(file, JSON.stringify(report, null, 2));
 console.log(`winRate ${report.winRate}, avgKill ${report.averageKillTime ?? "-"}s, avgDamage ${report.averageDamage}, avgLevel ${report.averageLevel}, deaths ${JSON.stringify(report.deaths)}`);
 console.log(`saved ${file}`);
