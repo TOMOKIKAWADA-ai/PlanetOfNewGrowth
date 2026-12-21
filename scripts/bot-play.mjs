@@ -7,6 +7,7 @@
 //   node scripts/bot-play.mjs --runs 3 --stage 2 --carry 1:pumpGuard
 //   node scripts/bot-play.mjs --runs 3 --stage 4 --style human   (A28: plays close like a person; default "keep")
 //   node scripts/bot-play.mjs --runs 3 --stage 5 --style human --rootHunt 1 --rootRange 5   (A64: goes after root suckers)
+//   node scripts/bot-play.mjs --runs 3 --stage 3 --character akame --style human --shellBurst 1   (A31: bursts on split shells)
 //
 // --carry (backlog A17) starts the chapter with carry-over picks from earlier chapters, as if they had been chosen
 // on the result screen: "<chapter>:<rewardId>[+<upgradeId>]" separated by commas, e.g. "1:waterLine+multishot,2:sharpSeeds".
@@ -79,6 +80,12 @@ const styleEggSeek = Number(args.styleEggSeek ?? 14);
 const rootHunt = args.rootHunt === '1';
 const rootSeek = Number(args.rootSeek ?? 20);
 const rootRange = Number(args.rootRange ?? 5);
+// --shellBurst 1 (A31, 2026-12-21): play like a person who saves the burst for split shells (chapter 3+). With the
+// burst full, wait until a whole (unsplit) split shell is within shellBurstRange (10, inside the 12 burst reach) and
+// fire then, so the shell splits; after shellBurstHold (15) seconds of waiting, fire anyway. Off by default.
+const shellBurst = args.shellBurst === '1';
+const shellBurstRange = Number(args.shellBurstRange ?? 10);
+const shellBurstHold = Number(args.shellBurstHold ?? 15);
 const recordDir = args.record ?? null;
 // --start <seconds> skips the stage clock ahead (e.g. 170 to record or check a chapter's boss without the first three minutes).
 const startAt = Number(args.start ?? 0);
@@ -95,7 +102,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 // Runs inside the page. Seeded Math.random keeps runs comparable; the bot reads game state and drives
 // the same touch-input entry points the on-screen stick uses.
-function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange }) {
+function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold }) {
   let state = seed >>> 0 || 1;
   Math.random = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
@@ -115,6 +122,13 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
   // one root sucker: when it hatched, rooted, died and the circle's radius when it died.
   stats.roots = { list: [], insideSeconds: 0, huntSeconds: 0 };
   const rootInfo = new Map();
+  // A31: split shells. Each entry of shells.list is one whole shell (hatched, died, and how: 'burst' split it, 'shot'
+  // killed it whole); halves the same for the halves a burst left. heldSeconds is the time the burst was held for a
+  // shell (--shellBurst 1).
+  stats.shells = { list: [], halves: [], heldSeconds: 0, heldFired: 0, timeoutFired: 0 };
+  const shellInfo = new Map();
+  let burstFullSince = null;
+  let lastShellDecideAt = null;
   // Player stats at the start, to confirm carry-over picks (--carry) took effect.
   stats.startStats = {
     maxHp: player.maxHp, maxMp: player.maxMp, shieldCharges: player.shieldCharges,
@@ -255,7 +269,8 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     const update = proto.update;
     proto.update = function (...args) {
       const previous = damageSource;
-      damageSource = this.type;
+      // A31: the halves of a split shell are counted apart from the whole shells.
+      damageSource = this.type === 'splitshell' && this.splitHalf ? 'splitshellHalf' : this.type;
       try { return update.apply(this, args); } finally { damageSource = previous; }
     };
     const die = proto.die;
@@ -265,6 +280,11 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
         info.diedAt = Math.round(game.elapsed * 10) / 10;
         info.radius = Math.round((this.root?.radius ?? 0) * 10) / 10;
         info.killed = Boolean(reward);
+      }
+      if (!this.dead && this.type === 'splitshell' && shellInfo.has(this)) {
+        const info = shellInfo.get(this);
+        info.diedAt = Math.round(game.elapsed * 10) / 10;
+        info.how = !reward ? 'removed' : (rest.length ? rest[0] : reward) === false ? 'burst' : 'shot';
       }
       if (!this.dead && reward) {
         stats.kills++;
@@ -511,6 +531,16 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     const crierNear = onLand && player.mp > player.maxMp * 0.3 && huntCrier(crierTakeOff);
     // --rootHunt: stay human (and keep shooting) while a rooted root sucker is near, instead of flying off for eggs.
     const rootNear = Boolean(huntRoot());
+    // --shellBurst: with the burst ready, hold it until a whole split shell is within shellBurstRange (or the hold runs out).
+    const burstReady = player.burst >= 100 && player.burstCooldownTimer <= 0;
+    if (!burstReady) burstFullSince = null;
+    else if (burstFullSince === null) burstFullSince = game.elapsed;
+    const shellInReach = shellBurst && game.enemies.some(enemy => !enemy.dead && enemy.type === 'splitshell' && !enemy.splitHalf
+      && (enemy.position.x - player.position.x) ** 2 + (enemy.position.z - player.position.z) ** 2 < shellBurstRange * shellBurstRange);
+    const holdBurstForShell = shellBurst && burstReady && !mother && !shellInReach
+      && game.elapsed - burstFullSince < shellBurstHold;
+    if (holdBurstForShell && lastShellDecideAt !== null) stats.shells.heldSeconds += game.elapsed - lastShellDecideAt;
+    lastShellDecideAt = game.elapsed;
     if (player.form === 'human') {
       if (drain && drain.d2 < 26 * 26 && player.mp > 5 && !shockwaveComing) {
         // A drained egg is close: take off (or dive in) to break it before the drain ends.
@@ -528,12 +558,17 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
         stats.transforms++;
         stats.shockwaves.dodgeAttempts++;
         press('transform');
-      } else if (player.burst >= 100 && player.burstCooldownTimer <= 0
+      } else if (player.burst >= 100 && player.burstCooldownTimer <= 0 && !holdBurstForShell
         && !((mother?.pursuit || mother?.floodgate) && (mother.bossType?.damageScale?.(mother) ?? 1) < 1)
         && !bosses.some(body => body.lotusRole === 'core' && body.lotus?.state === 'closed')) {
         // Keep the burst while the boss shrugs hits off (the pursuer's closed shell, the floodgate mother under water),
         // and for the white lotus core until it opens.
         stats.bursts++;
+        if (shellBurst && burstFullSince !== null) {
+          if (shellInReach) stats.shells.heldFired++;
+          else stats.shells.timeoutFired++;
+        }
+        burstFullSince = null;
         mark('burst');
         press('burst');
       } else if (crierNear && !mimicClose) {
@@ -601,6 +636,13 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
       if (!insideDry && enemy.coversDryGround?.(player.position)) insideDry = true;
     }
     if (insideDry && player.form === 'human') stats.roots.insideSeconds += dt;
+    // A31: split shells and their halves, when each hatched (died is filled in by the die() wrapper).
+    for (const enemy of game.enemies) {
+      if (enemy.type !== 'splitshell' || enemy.dead || shellInfo.has(enemy)) continue;
+      const info = { bornAt: Math.round(game.elapsed * 10) / 10, diedAt: null, how: null };
+      shellInfo.set(enemy, info);
+      (enemy.splitHalf ? stats.shells.halves : stats.shells.list).push(info);
+    }
     if (huntRoot()) stats.roots.huntSeconds += dt;
     // A28: how close the bot plays. Seconds with an enemy within 4 / 8, and the nearest-enemy distance summed for an average.
     let nearest = Infinity;
@@ -716,7 +758,23 @@ function summarize(game, stats) {
     hatches: stats.hatches ? { ...stats.hatches, capSeconds: Math.round(stats.hatches.capSeconds) } : null,
     criers: game.crierStats?.spawned ? { ...game.crierStats, lifetimes: stats.crierLifetimes ?? [] } : null,
     hands: game.handStats?.spawned ? { ...game.handStats, heldSeconds: Math.round(game.handStats.heldSeconds * 10) / 10 } : null,
-    splitshells: game.splitshellStats?.spawned ? { ...game.splitshellStats } : null,
+    splitshells: game.splitshellStats?.spawned ? (() => {
+      // A31: how the whole shells died, how long the halves lived (still alive at the end counts to the end), and the
+      // damage from whole shells and from halves.
+      const end = game.elapsed;
+      const life = (list) => list.map(i => Math.round(((i.diedAt ?? end) - i.bornAt) * 10) / 10);
+      const count = (how) => stats.shells.list.filter(i => i.how === how).length;
+      return {
+        ...game.splitshellStats,
+        shot: count('shot'), burst: count('burst'), aliveAtEnd: stats.shells.list.filter(i => i.diedAt === null).length,
+        wholeLifetimes: life(stats.shells.list),
+        halfLifetimes: life(stats.shells.halves),
+        halvesAliveAtEnd: stats.shells.halves.filter(i => i.diedAt === null).length,
+        damageWhole: Math.round(stats.damageBySource.splitshell ?? 0),
+        damageHalf: Math.round(stats.damageBySource.splitshellHalf ?? 0),
+        heldSeconds: Math.round(stats.shells.heldSeconds * 10) / 10, heldFired: stats.shells.heldFired, timeoutFired: stats.shells.timeoutFired
+      };
+    })() : null,
     swarmbirds: game.swarmbirdStats?.flocks ? { ...game.swarmbirdStats, damage: Math.round(game.swarmbirdStats.damage) } : null,
     rootsuckers: game.rootsuckerStats?.spawned ? {
       ...game.rootsuckerStats, drySeconds: Math.round(game.rootsuckerStats.drySeconds * 10) / 10, dryMpLost: Math.round(game.rootsuckerStats.dryMpLost),
@@ -793,7 +851,7 @@ try {
     await page.locator('[data-action="skip"]').click();
     if (await page.locator('#forecastStart').isVisible()) await page.locator('#forecastStart').click(); // 朝の孵化予報（Config.forecast.enabled）
     await page.waitForFunction(() => window.__botTest.game?.state === 'playing', null, { timeout: 60000 });
-    await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange });
+    await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold });
     await page.waitForFunction(() => Boolean(window.__botTest.game.outcome), null, { timeout: 15 * 60 * 1000, polling: 1000 });
     const result = await page.evaluate(summarize.toString().replace(/^function summarize/, '(function') + ')(window.__botTest.game, window.__botStats)');
     result.run = run + 1;
@@ -801,7 +859,7 @@ try {
     result.errors = errors;
     result.carry = carrySpec || null;
     results.push(result);
-    console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}${result.mimic ? ` (seen ${result.mimic.seen} aborts ${result.mimic.diveAborts} shot ${result.mimic.shot})` : ''}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.tide ? `tides ${result.tide.strikes} dodged ${result.tide.dodged} cancelled ${result.tide.cancelled}, ` : ''}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs} hpLost open/closed ${result.pursuer.hpLostOpen}/${result.pursuer.hpLostClosed} openNear ${result.pursuer.openNearSeconds}/${result.pursuer.openSeconds}s, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills} lifetimes ${result.criers.lifetimes.join('/')}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}${result.vine ? `vine windups/binds ${result.vine.windups}/${result.vine.binds} mash/cut/timeout ${result.vine.mashEscapes}/${result.vine.cuts}/${result.vine.timeouts}, ` : ''}near<4/<8 ${result.proximity.closeSeconds}/${result.proximity.nearSeconds}s avgNearest ${result.proximity.averageNearest}, ${result.rootsuckers ? `roots ${result.rootsuckers.spawned} dry ${result.rootsuckers.drySeconds}s inside ${result.rootsuckers.insideSeconds}s hunt ${result.rootsuckers.huntSeconds}s life ${result.rootsuckers.lifetimes.join('/')} r ${result.rootsuckers.deathRadii.join('/')}, ` : ''}voices ${Object.entries(result.voices.counts).map(([k, v]) => `${k}:${v}`).join(' ')}, maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
+    console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}${result.mimic ? ` (seen ${result.mimic.seen} aborts ${result.mimic.diveAborts} shot ${result.mimic.shot})` : ''}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.tide ? `tides ${result.tide.strikes} dodged ${result.tide.dodged} cancelled ${result.tide.cancelled}, ` : ''}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs} hpLost open/closed ${result.pursuer.hpLostOpen}/${result.pursuer.hpLostClosed} openNear ${result.pursuer.openNearSeconds}/${result.pursuer.openSeconds}s, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills} lifetimes ${result.criers.lifetimes.join('/')}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}${result.vine ? `vine windups/binds ${result.vine.windups}/${result.vine.binds} mash/cut/timeout ${result.vine.mashEscapes}/${result.vine.cuts}/${result.vine.timeouts}, ` : ''}near<4/<8 ${result.proximity.closeSeconds}/${result.proximity.nearSeconds}s avgNearest ${result.proximity.averageNearest}, ${result.splitshells ? `shells ${result.splitshells.spawned} shot/burst ${result.splitshells.shot}/${result.splitshells.burst} halves ${result.splitshells.halves} halfLife ${result.splitshells.halfLifetimes.join('/')} dmg whole/half ${result.splitshells.damageWhole}/${result.splitshells.damageHalf}${shellBurst ? ` held ${result.splitshells.heldSeconds}s fired ${result.splitshells.heldFired}/${result.splitshells.timeoutFired}` : ''}, ` : ''}${result.rootsuckers ? `roots ${result.rootsuckers.spawned} dry ${result.rootsuckers.drySeconds}s inside ${result.rootsuckers.insideSeconds}s hunt ${result.rootsuckers.huntSeconds}s life ${result.rootsuckers.lifetimes.join('/')} r ${result.rootsuckers.deathRadii.join('/')}, ` : ''}voices ${Object.entries(result.voices.counts).map(([k, v]) => `${k}:${v}`).join(' ')}, maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
     if (run === 0) await page.screenshot({ path: 'tmp/bot/last-run.png' }).catch(() => {});
     const video = page.video();
     await context.close();
@@ -818,7 +876,7 @@ try {
 const wins = results.filter(result => result.victory);
 const average = (list, key) => list.length ? Math.round(list.reduce((sum, item) => sum + (item[key] ?? 0), 0) / list.length * 10) / 10 : null;
 const report = {
-  date: new Date().toISOString(), characterId, stageId, speed, runs, dodge, shake, mimicAware, bossRange, chase, thirstDeny, fly, pursuerTiming, crierHunt, style, rootHunt, rootRange, startAt, carry: carrySpec || null,
+  date: new Date().toISOString(), characterId, stageId, speed, runs, dodge, shake, mimicAware, bossRange, chase, thirstDeny, fly, pursuerTiming, crierHunt, style, rootHunt, rootRange, shellBurst, startAt, carry: carrySpec || null,
   winRate: wins.length / results.length,
   averageKillTime: average(wins, 'motherKilledAt'),
   averageDamage: average(results, 'damageTaken'),
@@ -826,7 +884,7 @@ const report = {
   deaths: results.filter(result => result.diedAt !== null).map(result => result.diedAt),
   results
 };
-const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-${style}` : ''}${rootHunt ? `-root${rootRange}` : ''}${carrySpec ? `-carry-${carrySpec.replace(/[^\w]+/g, '_')}` : ''}-${Date.now()}.json`;
+const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-${style}` : ''}${rootHunt ? `-root${rootRange}` : ''}${shellBurst ? '-shellburst' : ''}${carrySpec ? `-carry-${carrySpec.replace(/[^\w]+/g, '_')}` : ''}-${Date.now()}.json`;
 await writeFile(file, JSON.stringify(report, null, 2));
 console.log(`winRate ${report.winRate}, avgKill ${report.averageKillTime ?? "-"}s, avgDamage ${report.averageDamage}, avgLevel ${report.averageLevel}, deaths ${JSON.stringify(report.deaths)}`);
 console.log(`saved ${file}`);

@@ -3267,6 +3267,7 @@ export class Enemy {
     this.maxHp = this.stats.hp * cfg.halfScale;
     this.hp = this.maxHp;
     this.burstImmuneTimer = cfg.halfBurstImmuneSeconds;
+    this.speed *= cfg.halfSpeedScale ?? 1;
     this.model.scale.multiplyScalar(0.72);
     this.collisionRadius *= 0.78;
   }

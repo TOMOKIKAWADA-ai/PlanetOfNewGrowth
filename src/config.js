@@ -921,7 +921,9 @@ export const Config = {
       splitCount: 2,
       halfScale: 0.5,
       halfBurstImmuneSeconds: 0.9,
-      halfSpread: 1.6
+      halfSpread: 1.6,
+      // A31（2026-12-21）: 半分の歩く速さの倍率。1 で今までどおり。試すときは URL の ?shellHalfSpeed=1.8
+      halfSpeedScale: 1
     },
     // 群れ鳥（E14 のもう片方。出す章は判断待ちで、今は第2章から）。卵1つから flockSize 羽の小さな群れが孵る。
     // プレイヤーが人間形態の間は、半径 orbitRadius・高さ orbitHeight で遠巻きに回るだけで襲わない（自動射撃で落とせる）。

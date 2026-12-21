@@ -50,3 +50,20 @@ test('a half is weaker, ignores bursts for a moment and never splits again', () 
   assert.equal(game.splits.length, 0, 'halves do not split');
   assert.equal(game.xp, cfg.xp * cfg.halfScale);
 });
+
+test('a half walks at halfSpeedScale times the shell speed (A31)', () => {
+  const game = createGame();
+  const before = cfg.halfSpeedScale;
+  try {
+    cfg.halfSpeedScale = 1.8;
+    const half = new Enemy(game, 'splitshell', new THREE.Vector3());
+    half.makeSplitHalf();
+    assert.ok(Math.abs(half.speed - cfg.speed * 1.8) < 1e-9);
+    cfg.halfSpeedScale = 1;
+    const plain = new Enemy(game, 'splitshell', new THREE.Vector3());
+    plain.makeSplitHalf();
+    assert.equal(plain.speed, cfg.speed);
+  } finally {
+    cfg.halfSpeedScale = before;
+  }
+});

@@ -658,6 +658,9 @@ class Game {
     // ?rootNear=18 で、吸水根がプレイヤーから 18 の中の卵からだけ孵る（A30、2026-12-20。既定は 0 でどこからでも）
     const rootNearFromUrl = new URLSearchParams(window.location.search).get('rootNear');
     if (rootNearFromUrl !== null && Number.isFinite(Number(rootNearFromUrl))) Config.enemy.rootsucker.hatchNearPlayer = Number(rootNearFromUrl);
+    // ?shellHalfSpeed=1.8 で、割れ殻の半分の歩く速さを変えて比べられる（A31、2026-12-21。既定は 1）
+    const shellHalfSpeedFromUrl = new URLSearchParams(window.location.search).get('shellHalfSpeed');
+    if (shellHalfSpeedFromUrl !== null && Number(shellHalfSpeedFromUrl) > 0) Config.enemy.splitshell.halfSpeedScale = Number(shellHalfSpeedFromUrl);
     const stunFocusFromUrl = new URLSearchParams(window.location.search).get('stunFocus');
     if (stunFocusFromUrl !== null) Config.boss.floodgateMother.stunFocus = stunFocusFromUrl !== '0';
     // ?tadpoleLine=0 で、オタマジャクシの列の通り道の帯と白い引き波（A24 の続き、2026-12-06）を止めて比べられる
