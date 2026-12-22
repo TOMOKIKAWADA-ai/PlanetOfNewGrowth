@@ -4,10 +4,14 @@
 //
 //   node scripts/promo/cut-highlights.mjs promo/YYYY-MM-DD/raw/page@xxx.webm --out promo/YYYY-MM-DD --seconds 28
 //
+// Recordings made since 2026-12-22 carry a log of the game's sounds; the reel then gets its sound (reel-audio.mjs).
+// --sound 0 leaves it silent.
+//
 // Env: FFMPEG (default: the FFmpeg bundled with Irodori-TTS, see docs/dev-cycle/asset-pipeline.md).
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { findBundledFfmpeg, findVideoOffset, readEvents, renderReelAudio, soundsFromLog } from './reel-audio.mjs';
 
 const [videoArg, ...rest] = process.argv.slice(2);
 const args = Object.fromEntries(rest.reduce((pairs, arg, index, list) => {
@@ -22,7 +26,11 @@ const video = path.resolve(videoArg);
 const outDir = path.resolve(args.out ?? path.dirname(path.dirname(video)));
 const targetSeconds = Number(args.seconds ?? 28);
 const ffmpeg = process.env.FFMPEG ?? findBundledFfmpeg();
-const { events } = JSON.parse(readFileSync(video.replace(/\.webm$/, '.events.json'), 'utf8'));
+const { events, audio, flashes } = readEvents(video);
+// Event times are on the page clock; the video starts a little earlier or later.
+const { offset, found } = findVideoOffset(ffmpeg, video, flashes);
+if (found.length) console.log(`video offset ${found.map(value => value.toFixed(2)).join(' / ')} s (start / end flash)`);
+for (const event of events) event.video += offset;
 
 // Scene types in order of priority: [seconds before the event, seconds after, caption]. {boss} is --boss (default 母卵).
 // B6-6 (2026-11-28): scenes with the boss in frame come first (the kill, a sister or petal falling, the boss close by);
@@ -41,12 +49,6 @@ const SCENES = {
   dive: [1.4, 2.6, '鳥になって卵を食べる']
 };
 
-function findBundledFfmpeg() {
-  const tools = 'D:/AI/Irodori-TTS-v4_1/tools';
-  const dir = readdirSync(tools).find(name => name.startsWith('ffmpeg-'));
-  return dir ? `${tools}/${dir}/bin/ffmpeg.exe` : 'ffmpeg';
-}
-
 // When the boss shows up in the recording, egg dives are left out: they are shot from the high bird camera, where the
 // stage is dark and the eggs are dots. Within a kind, scenes in human form (the low camera) come first.
 const BOSS_SCENES = ['motherKill', 'bossDown', 'bossNear', 'motherDive'];
@@ -58,7 +60,7 @@ function pickScenes() {
   for (const [type, [before, after, caption]] of Object.entries(SCENES)) {
     if (type === 'dive' && hasBossScenes) continue;
     const ofType = events.filter(item => item.type === type)
-      .sort((a, b) => (a.form === 'human' ? 0 : 1) - (b.form === 'human' ? 0 : 1));
+      .sort((a, b) => (a.form === 'human' ? 0 : 1) - (b.form === 'human' ? 0 : 1) || (b.kills ?? 0) - (a.kills ?? 0));
     for (const event of ofType) {
       if (total >= targetSeconds) break;
       const start = Math.max(0, event.video - before);
@@ -85,8 +87,8 @@ function render(scenes, name, frameFilter) {
   const output = path.join(outDir, name);
   // Run from the Windows font folder so drawtext gets a plain file name (drive colons break filter syntax).
   const result = spawnSync(ffmpeg, [
-    '-y', '-loglevel', 'error', '-i', video, '-filter_complex', [...parts, concat].join(';'),
-    '-map', '[out]', '-r', '30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', output
+    '-y', '-loglevel', 'error', '-i', video, ...(soundtrack ? ['-i', soundtrack] : []), '-filter_complex', [...parts, concat].join(';'),
+    '-map', '[out]', ...(soundtrack ? ['-map', '1:a', '-c:a', 'aac', '-b:a', '192k'] : []), '-r', '30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', output
   ], { cwd: 'C:/Windows/Fonts', stdio: 'inherit' });
   if (result.status !== 0) throw new Error(`ffmpeg failed for ${name}`);
   console.log(`wrote ${output}`);
@@ -95,6 +97,14 @@ function render(scenes, name, frameFilter) {
 mkdirSync(outDir, { recursive: true });
 const scenes = pickScenes();
 console.log(scenes.map(scene => `${scene.start.toFixed(1)}-${scene.end.toFixed(1)}s ${scene.type}`).join('\n'));
+let soundtrack = null;
+if (audio?.length && args.sound !== '0') {
+  soundtrack = path.join(outDir, 'highlight-sound.wav');
+  const sounds = soundsFromLog(audio);
+  const plan = renderReelAudio({ ffmpeg, out: soundtrack, scenes: scenes.map(scene => ({ sounds, start: scene.start - offset, end: scene.end - offset })) });
+  console.log(`sound: ${plan.effects.length} effects and lines, music ${plan.music.map(part => path.basename(part.src)).join(' > ') || 'none'}`);
+}
 // The camera follows the player, so a centre crop keeps the character in a vertical frame.
 render(scenes, 'highlight-9x16.mp4', 'crop=ih*9/16:ih,scale=1080:1920');
 render(scenes, 'highlight-16x9.mp4', 'crop=iw:iw*9/16,scale=1280:720');
+if (soundtrack) rmSync(soundtrack);

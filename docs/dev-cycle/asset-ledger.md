@@ -758,3 +758,13 @@ GraphicMCP の「白を生かした水彩」（w01_nest v36 でユーザーが�
 
 組み込み: `src/main.js` の `voices` に `birdForm`、`tryBirdFormVoice()`（人から鳥に変わったときだけ。水の中の魚の姿では鳴らない。戦闘時間 40 秒に 1 回まで、ほかの台詞から 1.6 秒以内なら鳴らさない）。呼び出しは `src/entities.js` の `toggleForm()`。`Config.audio.birdFormVoice: false` か URL の `?birdFormVoice=0` で鳴らない。
 ライセンス: Irodori-TTS（手本の声も Irodori で作ったもの）。
+
+## 2026-12-22 音つきハイライト動画（B6-5、生成なし）
+ボットのプレイ録画（アカメ、第4章、`--style human --seed 5`、勝ち）に、ゲーム内の音源をそのまま重ねた。新しい生成はなく、クレジットの消費もない。作り方は asset-pipeline.md の「動画・SNS素材」。
+
+| ファイル（git には入れない） | 中身 | 採用 |
+|---|---|---|
+| `promo/2026-12-22/highlight-sound-9x16.mp4`（1080×1920、17.8 秒） | 手で選んだ 6 場面。バースト 2 回 → ボス出現 → 三つ子 → ボスへのバースト → 撃破 | 採用候補（投稿するかはユーザー） |
+| `promo/2026-12-22/ch4/highlight-16x9.mp4`・`highlight-9x16.mp4`（25.4 秒） | 自動の切り出し。ボスの場面が暗い | 予備 |
+
+使っている音: BGM `battle-land.mp3`・`boss.mp3`（2026-11-29 の Magnific / Lyria 3 Pro）、敵の鳴き声（同日の Magnific / ElevenLabs）、効果音、アカメの声（Irodori-TTS）。条件はそれぞれの節を参照。

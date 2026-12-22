@@ -15,6 +15,8 @@
 //
 // --record <dir> (backlog B6-1) plays in real time, saves a WebM per run to <dir> and an events JSON
 // (mother egg, bursts, dives, shockwave dodges, great waves, mimic stuns, crier cries, hand grabs) with offsets into the video, for scripts/promo/cut-highlights.mjs.
+// The JSON also holds a log of every sound the game played (B6-5), so the reel can be given its sound back
+// (scripts/promo/reel-audio.mjs), and the times of two magenta flashes that line the video up with the log.
 //
 // Env: PLAYWRIGHT_MODULE (path to playwright), BOT_TEST_URL, BOT_TEST_BROWSER (default msedge).
 import { createRequire } from 'node:module';
@@ -100,6 +102,51 @@ const baseURL = process.env.BOT_TEST_URL || 'http://127.0.0.1:5183';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
+// Runs before the page loads (--record only): logs each sound the game starts, stops or fades. All game sound goes
+// through Audio elements, so wrapping play / pause / volume is enough. Times are performance.now() in seconds.
+function logAudio() {
+  const log = window.__audioLog = [];
+  const ids = new WeakMap();
+  let nextId = 1;
+  const add = (audio, ev, extra) => {
+    if (!ids.has(audio)) ids.set(audio, nextId++);
+    log.push({ t: Math.round(performance.now()) / 1000, ev, id: ids.get(audio), ...extra });
+  };
+  const proto = HTMLMediaElement.prototype;
+  const { play, pause } = proto;
+  const volume = Object.getOwnPropertyDescriptor(proto, 'volume');
+  proto.play = function (...rest) {
+    if (this.paused || this.ended) {
+      add(this, 'play', { src: new URL(this.src).pathname, volume: Math.round(this.volume * 1000) / 1000, rate: this.playbackRate, at: this.currentTime, loop: this.loop });
+    }
+    return play.apply(this, rest);
+  };
+  proto.pause = function (...rest) {
+    if (!this.paused) add(this, 'pause');
+    return pause.apply(this, rest);
+  };
+  Object.defineProperty(proto, 'volume', {
+    ...volume,
+    set(value) {
+      if (!this.paused && value !== this.volume) add(this, 'volume', { volume: Math.round(value * 1000) / 1000 });
+      volume.set.call(this, value);
+    }
+  });
+}
+
+// Shows a magenta screen for a moment and returns when it was painted (performance.now() in seconds).
+function flashScreen() {
+  return new Promise(resolve => {
+    const cover = document.createElement('div');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#ff00ff';
+    document.body.append(cover);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const at = performance.now() / 1000;
+      setTimeout(() => { cover.remove(); resolve(at); }, 240);
+    }));
+  });
+}
+
 // Runs inside the page. Seeded Math.random keeps runs comparable; the bot reads game state and drives
 // the same touch-input entry points the on-screen stick uses.
 function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold }) {
@@ -128,6 +175,7 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
   stats.shells = { list: [], halves: [], heldSeconds: 0, heldFired: 0, timeoutFired: 0 };
   const shellInfo = new Map();
   let burstFullSince = null;
+  let lastBurst = null; // the burst mark's kills: enemies killed within 1.2 s, so the reel can pick the biggest burst
   let lastShellDecideAt = null;
   // Player stats at the start, to confirm carry-over picks (--carry) took effect.
   stats.startStats = {
@@ -569,7 +617,8 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
           else stats.shells.timeoutFired++;
         }
         burstFullSince = null;
-        mark('burst');
+        mark('burst', { kills: 0 });
+        lastBurst = { event: stats.events.at(-1), at: game.elapsed, kills: stats.kills };
         press('burst');
       } else if (crierNear && !mimicClose) {
         // A26: a crier is close: take off, the dive goes for it before the eggs.
@@ -704,6 +753,10 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
   let lastFrameAt = performance.now();
   game.frame = function frame() {
     const now = performance.now();
+    if (lastBurst) {
+      if (this.elapsed - lastBurst.at <= 1.2) lastBurst.event.kills = stats.kills - lastBurst.kills;
+      else lastBurst = null;
+    }
     // Real-time mode for recording: one step per frame, sized to the actual frame time.
     const dt = realtime ? Math.min(0.05, (now - lastFrameAt) / 1000) : step;
     lastFrameAt = now;
@@ -834,6 +887,7 @@ try {
         try { localStorage.setItem('searchSurvive.carryOver', value); } catch { /* ignore */ }
       }, JSON.stringify({ characterId, entries: carryEntries }));
     }
+    if (recordDir) await page.addInitScript(logAudio);
     await page.route('**/src/main.js*', async route => {
       const response = await route.fetch();
       await route.fulfill({ response, body: await response.text() + '\nwindow.__botTest = { get game() { return activeGame; }, input: appInput, Config };' });
@@ -852,6 +906,7 @@ try {
     if (await page.locator('#forecastStart').isVisible()) await page.locator('#forecastStart').click(); // 朝の孵化予報（Config.forecast.enabled）
     await page.waitForFunction(() => window.__botTest.game?.state === 'playing', null, { timeout: 60000 });
     await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold });
+    const flashes = recordDir ? [await page.evaluate(flashScreen)] : [];
     await page.waitForFunction(() => Boolean(window.__botTest.game.outcome), null, { timeout: 15 * 60 * 1000, polling: 1000 });
     const result = await page.evaluate(summarize.toString().replace(/^function summarize/, '(function') + ')(window.__botTest.game, window.__botStats)');
     result.run = run + 1;
@@ -861,11 +916,18 @@ try {
     results.push(result);
     console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}${result.mimic ? ` (seen ${result.mimic.seen} aborts ${result.mimic.diveAborts} shot ${result.mimic.shot})` : ''}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.tide ? `tides ${result.tide.strikes} dodged ${result.tide.dodged} cancelled ${result.tide.cancelled}, ` : ''}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs} hpLost open/closed ${result.pursuer.hpLostOpen}/${result.pursuer.hpLostClosed} openNear ${result.pursuer.openNearSeconds}/${result.pursuer.openSeconds}s, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills} lifetimes ${result.criers.lifetimes.join('/')}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}${result.vine ? `vine windups/binds ${result.vine.windups}/${result.vine.binds} mash/cut/timeout ${result.vine.mashEscapes}/${result.vine.cuts}/${result.vine.timeouts}, ` : ''}near<4/<8 ${result.proximity.closeSeconds}/${result.proximity.nearSeconds}s avgNearest ${result.proximity.averageNearest}, ${result.splitshells ? `shells ${result.splitshells.spawned} shot/burst ${result.splitshells.shot}/${result.splitshells.burst} halves ${result.splitshells.halves} halfLife ${result.splitshells.halfLifetimes.join('/')} dmg whole/half ${result.splitshells.damageWhole}/${result.splitshells.damageHalf}${shellBurst ? ` held ${result.splitshells.heldSeconds}s fired ${result.splitshells.heldFired}/${result.splitshells.timeoutFired}` : ''}, ` : ''}${result.rootsuckers ? `roots ${result.rootsuckers.spawned} dry ${result.rootsuckers.drySeconds}s inside ${result.rootsuckers.insideSeconds}s hunt ${result.rootsuckers.huntSeconds}s life ${result.rootsuckers.lifetimes.join('/')} r ${result.rootsuckers.deathRadii.join('/')}, ` : ''}voices ${Object.entries(result.voices.counts).map(([k, v]) => `${k}:${v}`).join(' ')}, maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
     if (run === 0) await page.screenshot({ path: 'tmp/bot/last-run.png' }).catch(() => {});
+    let audio = [];
+    if (recordDir) {
+      await page.waitForTimeout(1500); // keep the last flash clear of the kill scene
+      flashes.push(await page.evaluate(flashScreen));
+      await page.waitForTimeout(400);
+      audio = await page.evaluate(() => window.__audioLog);
+    }
     const video = page.video();
     await context.close();
     if (video) {
       result.video = await video.path();
-      await writeFile(result.video.replace(/\.webm$/, '.events.json'), JSON.stringify({ seed: result.seed, stageId, characterId, endedAt: result.endedAt, events: result.events }, null, 2));
+      await writeFile(result.video.replace(/\.webm$/, '.events.json'), JSON.stringify({ seed: result.seed, stageId, characterId, endedAt: result.endedAt, flashes, events: result.events, audio }, null, 2));
       console.log(`video ${result.video}`);
     }
   }
