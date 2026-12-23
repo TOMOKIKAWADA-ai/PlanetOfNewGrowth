@@ -949,7 +949,9 @@ export const Config = {
       orbitRadius: 9,
       orbitHeight: 3.2,
       orbitTurnSpeed: 0.45,
-      noticeSeconds: 0.6
+      noticeSeconds: 0.6,
+      // 襲っている間の体の大きさの倍率（見た目だけ。当たる距離は変わらない）。鳥形態の高いカメラで見えるようにする（A32、2026-12-23。元は 1.625）
+      huntScale: 2.8
     },
     // Shadow (E16, final chapter only): the white lotus core hatches a black copy of the chosen character when
     // shadowAtRemaining seconds are left (Config.boss.whiteLotusCore). It copies the player's form mirrorDelay seconds

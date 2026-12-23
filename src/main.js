@@ -661,6 +661,9 @@ class Game {
     // ?shellHalfSpeed=1.8 で、割れ殻の半分の歩く速さを変えて比べられる（A31、2026-12-21。既定は 1）
     const shellHalfSpeedFromUrl = new URLSearchParams(window.location.search).get('shellHalfSpeed');
     if (shellHalfSpeedFromUrl !== null && Number(shellHalfSpeedFromUrl) > 0) Config.enemy.splitshell.halfSpeedScale = Number(shellHalfSpeedFromUrl);
+    // ?birdHuntScale=1.625 で、襲っている間の群れ鳥の大きさ（A32、2026-12-23）を元に戻して比べられる
+    const birdHuntScaleFromUrl = Number(new URLSearchParams(window.location.search).get('birdHuntScale'));
+    if (birdHuntScaleFromUrl > 0) Config.enemy.swarmbird.huntScale = birdHuntScaleFromUrl;
     const stunFocusFromUrl = new URLSearchParams(window.location.search).get('stunFocus');
     if (stunFocusFromUrl !== null) Config.boss.floodgateMother.stunFocus = stunFocusFromUrl !== '0';
     // ?tadpoleLine=0 で、オタマジャクシの列の通り道の帯と白い引き波（A24 の続き、2026-12-06）を止めて比べられる

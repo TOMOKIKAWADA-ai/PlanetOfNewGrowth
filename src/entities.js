@@ -3128,9 +3128,9 @@ export class Enemy {
     this.model.userData.baseY = swarm.height;
     // Tripo の体は羽ばたきのモーション（walk）を持つので、高さはここで直接合わせる
     if (this.tripoModel) this.model.position.y = swarm.height;
-    // 鳥形態のカメラは高く引くので、襲っている間は体を大きくして見えるようにする（仮の体は 1.6 → 2.6）
+    // 鳥形態のカメラは高く引くので、襲っている間は体を大きくして見えるようにする（huntScale）
     const base = this.model.userData.swarmBaseScale ?? 1.6;
-    const target = base * (hunting ? 2.6 / 1.6 : 1);
+    const target = base * (hunting ? cfg.huntScale ?? 1 : 1);
     const scale = this.model.scale.x + (target - this.model.scale.x) * Math.min(1, dt * 4);
     this.model.scale.setScalar(scale);
   }

@@ -8,6 +8,7 @@
 //   node scripts/bot-play.mjs --runs 3 --stage 4 --style human   (A28: plays close like a person; default "keep")
 //   node scripts/bot-play.mjs --runs 3 --stage 5 --style human --rootHunt 1 --rootRange 5   (A64: goes after root suckers)
 //   node scripts/bot-play.mjs --runs 3 --stage 3 --character akame --style human --shellBurst 1   (A31: bursts on split shells)
+//   node scripts/bot-play.mjs --runs 4 --stage 2 --flock clear   (A32: how to answer swarm birds: ignore / land / clear)
 //
 // --carry (backlog A17) starts the chapter with carry-over picks from earlier chapters, as if they had been chosen
 // on the result screen: "<chapter>:<rewardId>[+<upgradeId>]" separated by commas, e.g. "1:waterLine+multishot,2:sharpSeeds".
@@ -88,6 +89,13 @@ const rootRange = Number(args.rootRange ?? 5);
 const shellBurst = args.shellBurst === '1';
 const shellBurstRange = Number(args.shellBurstRange ?? 10);
 const shellBurstHold = Number(args.shellBurstHold ?? 15);
+// --flock <ignore|land|clear> (A32, 2026-12-23): how the bot answers swarm birds (chapter 2+). "ignore" (default, the
+// old behaviour) flies for eggs whatever is around. "land" turns back to human as soon as birds hunt it and does not take
+// off again for flockWait (4) seconds. "clear" does not take off for eggs while a flock is alive within flockSeek (14)
+// and shoots it down first. Shockwave dodges and dives on a close boss are not held back.
+const flock = ['land', 'clear'].includes(args.flock) ? args.flock : 'ignore';
+const flockSeek = Number(args.flockSeek ?? 14);
+const flockWait = Number(args.flockWait ?? 4);
 const recordDir = args.record ?? null;
 // --start <seconds> skips the stage clock ahead (e.g. 170 to record or check a chapter's boss without the first three minutes).
 const startAt = Number(args.start ?? 0);
@@ -149,7 +157,7 @@ function flashScreen() {
 
 // Runs inside the page. Seeded Math.random keeps runs comparable; the bot reads game state and drives
 // the same touch-input entry points the on-screen stick uses.
-function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold }) {
+function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait }) {
   let state = seed >>> 0 || 1;
   Math.random = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
@@ -174,6 +182,22 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
   // shell (--shellBurst 1).
   stats.shells = { list: [], halves: [], heldSeconds: 0, heldFired: 0, timeoutFired: 0 };
   const shellInfo = new Map();
+  // A32: swarm bird flocks. Each entry of flocks.list is one flock: hatched, first hunt and wiped out (battle time), and
+  // how its birds died. huntSeconds: bird-form time with at least one bird hunting; onScreenSeconds: of that, with a
+  // hunting bird inside the view; sizeSum / sizeCount: how much of the screen height one world unit covers at a hunting bird.
+  // heldSeconds: time a take-off for eggs was held back by a flock (--flock clear / land).
+  stats.flocks = { list: [], huntSeconds: 0, onScreenSeconds: 0, sizeSum: 0, sizeCount: 0, heldSeconds: 0, landings: 0 };
+  const flockInfo = new Map();
+  let inFlockBurst = false;
+  let lastFlockLandAt = -Infinity;
+  const clearSwarmbirdsByBurst = game.clearSwarmbirdsByBurst;
+  game.clearSwarmbirdsByBurst = function (...args) {
+    inFlockBurst = true;
+    try { return clearSwarmbirdsByBurst.apply(this, args); } finally { inFlockBurst = false; }
+  };
+  const birdsHunting = () => player.form === 'bird' && (game.swarmFlocks ?? []).some(f => f.birds.some(b => !b.dead && b.swarm.mode === 'hunt'));
+  const flockNear = () => (game.swarmFlocks ?? []).some(f => f.birds.some(b => !b.dead
+    && (b.position.x - player.position.x) ** 2 + (b.position.z - player.position.z) ** 2 < flockSeek * flockSeek));
   let burstFullSince = null;
   let lastBurst = null; // the burst mark's kills: enemies killed within 1.2 s, so the reel can pick the biggest burst
   let lastShellDecideAt = null;
@@ -333,6 +357,10 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
         const info = shellInfo.get(this);
         info.diedAt = Math.round(game.elapsed * 10) / 10;
         info.how = !reward ? 'removed' : (rest.length ? rest[0] : reward) === false ? 'burst' : 'shot';
+      }
+      if (!this.dead && this.type === 'swarmbird' && flockInfo.has(this.swarm?.flock)) {
+        const how = !reward ? 'removed' : inFlockBurst ? 'burst' : 'shot';
+        flockInfo.get(this.swarm.flock)[how]++;
       }
       if (!this.dead && reward) {
         stats.kills++;
@@ -535,6 +563,7 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     else input.setTouchMovement(0, 0);
   }
 
+  let lastFlockDecideAt = null;
   function decide() {
     if (pendingRelease) {
       input.releaseTouchAction(pendingRelease);
@@ -579,6 +608,11 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     const crierNear = onLand && player.mp > player.maxMp * 0.3 && huntCrier(crierTakeOff);
     // --rootHunt: stay human (and keep shooting) while a rooted root sucker is near, instead of flying off for eggs.
     const rootNear = Boolean(huntRoot());
+    // --flock: hold the take-off for eggs while a flock is close (clear), or shortly after one drove us down (land).
+    const wantsEggs = player.form === 'human' && !bossClose && (takeOffForBird || (player.mp > player.maxMp * 0.7 && nearbyEggs >= 3));
+    const flockHolds = !bossClose && ((flock === 'clear' && flockNear()) || (flock === 'land' && game.elapsed - lastFlockLandAt < flockWait));
+    if (wantsEggs && flockHolds && lastFlockDecideAt !== null) stats.flocks.heldSeconds += game.elapsed - lastFlockDecideAt;
+    lastFlockDecideAt = game.elapsed;
     // --shellBurst: with the burst ready, hold it until a whole split shell is within shellBurstRange (or the hold runs out).
     const burstReady = player.burst >= 100 && player.burstCooldownTimer <= 0;
     if (!burstReady) burstFullSince = null;
@@ -625,11 +659,11 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
         stats.transforms++;
         mark('crierHunt');
         press('transform');
-      } else if (fly && takeOffForBird && !mimicClose && !rootNear) {
+      } else if (fly && takeOffForBird && !mimicClose && !rootNear && !flockHolds) {
         // Bird form on land: dive on the boss when it is close, or on two eggs or more.
         stats.transforms++;
         press('transform');
-      } else if (player.mp > player.maxMp * 0.7 && nearbyEggs >= 3 && !mimicClose && !rootNear) {
+      } else if (player.mp > player.maxMp * 0.7 && nearbyEggs >= 3 && !mimicClose && !rootNear && !flockHolds) {
         stats.transforms++;
         press('transform');
       }
@@ -638,6 +672,11 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
       stats.mimic.diveAborts++;
       lastMimicAbortAt = game.elapsed;
       mark('mimicAbort');
+      press('transform');
+    } else if (flock !== 'ignore' && birdsHunting() && player.diveState === 'ready' && !shockwaveComing && !bossClose && !drain) {
+      // A32: the flock has noticed: go back to human, it backs off.
+      stats.flocks.landings++;
+      lastFlockLandAt = game.elapsed;
       press('transform');
     } else if (player.form === 'fish' && flood?.state === 'surfaced') {
       press('transform');
@@ -693,6 +732,36 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
       (enemy.splitHalf ? stats.shells.halves : stats.shells.list).push(info);
     }
     if (huntRoot()) stats.roots.huntSeconds += dt;
+    // A32: flocks: when each hatched, first hunted and was wiped out, and whether the hunting birds can be seen.
+    for (const f of game.swarmFlocks ?? []) {
+      if (flockInfo.has(f)) continue;
+      const info = { bornAt: Math.round(game.elapsed * 10) / 10, huntedAt: null, wipedAt: null, shot: 0, burst: 0, removed: 0 };
+      flockInfo.set(f, info);
+      stats.flocks.list.push(info);
+    }
+    let hunted = false;
+    let seen = false;
+    for (const [f, info] of flockInfo) {
+      if (info.wipedAt !== null) continue;
+      const alive = f.birds.filter(b => !b.dead);
+      if (!alive.length) { info.wipedAt = Math.round(game.elapsed * 10) / 10; continue; }
+      if (player.form !== 'bird') continue;
+      for (const b of alive) {
+        if (b.swarm.mode !== 'hunt') continue;
+        hunted = true;
+        info.huntedAt ??= Math.round(game.elapsed * 10) / 10;
+        const at = b.position.clone();
+        at.y = b.swarm.height;
+        const depth = at.distanceTo(game.camera.position);
+        at.project(game.camera);
+        if (Math.abs(at.x) < 1 && Math.abs(at.y) < 1 && at.z < 1) seen = true;
+        // One world unit at the bird's distance, as a share of the screen height (the camera looks almost straight down).
+        stats.flocks.sizeSum += 1 / (2 * depth * Math.tan(game.camera.fov * Math.PI / 360));
+        stats.flocks.sizeCount++;
+      }
+    }
+    if (hunted) stats.flocks.huntSeconds += dt;
+    if (seen) stats.flocks.onScreenSeconds += dt;
     // A28: how close the bot plays. Seconds with an enemy within 4 / 8, and the nearest-enemy distance summed for an average.
     let nearest = Infinity;
     for (const enemy of game.enemies) {
@@ -828,7 +897,17 @@ function summarize(game, stats) {
         heldSeconds: Math.round(stats.shells.heldSeconds * 10) / 10, heldFired: stats.shells.heldFired, timeoutFired: stats.shells.timeoutFired
       };
     })() : null,
-    swarmbirds: game.swarmbirdStats?.flocks ? { ...game.swarmbirdStats, damage: Math.round(game.swarmbirdStats.damage) } : null,
+    swarmbirds: game.swarmbirdStats?.flocks ? {
+      ...game.swarmbirdStats, damage: Math.round(game.swarmbirdStats.damage),
+      shot: stats.flocks.list.reduce((sum, i) => sum + i.shot, 0),
+      huntSeconds: Math.round(stats.flocks.huntSeconds * 10) / 10, onScreenSeconds: Math.round(stats.flocks.onScreenSeconds * 10) / 10,
+      unitOnScreen: stats.flocks.sizeCount ? Math.round(stats.flocks.sizeSum / stats.flocks.sizeCount * 1000) / 1000 : null,
+      heldSeconds: Math.round(stats.flocks.heldSeconds * 10) / 10, landings: stats.flocks.landings,
+      // Seconds from hatching to the last bird's death (still alive at the end counts to the end).
+      lifetimes: stats.flocks.list.map(i => Math.round((i.wipedAt ?? game.elapsed) - i.bornAt)),
+      aliveAtEnd: stats.flocks.list.filter(i => i.wipedAt === null).length,
+      list: stats.flocks.list
+    } : null,
     rootsuckers: game.rootsuckerStats?.spawned ? {
       ...game.rootsuckerStats, drySeconds: Math.round(game.rootsuckerStats.drySeconds * 10) / 10, dryMpLost: Math.round(game.rootsuckerStats.dryMpLost),
       insideSeconds: Math.round(stats.roots.insideSeconds * 10) / 10, huntSeconds: Math.round(stats.roots.huntSeconds * 10) / 10,
@@ -905,7 +984,7 @@ try {
     await page.locator('[data-action="skip"]').click();
     if (await page.locator('#forecastStart').isVisible()) await page.locator('#forecastStart').click(); // 朝の孵化予報（Config.forecast.enabled）
     await page.waitForFunction(() => window.__botTest.game?.state === 'playing', null, { timeout: 60000 });
-    await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold });
+    await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait });
     const flashes = recordDir ? [await page.evaluate(flashScreen)] : [];
     await page.waitForFunction(() => Boolean(window.__botTest.game.outcome), null, { timeout: 15 * 60 * 1000, polling: 1000 });
     const result = await page.evaluate(summarize.toString().replace(/^function summarize/, '(function') + ')(window.__botTest.game, window.__botStats)');
@@ -914,7 +993,7 @@ try {
     result.errors = errors;
     result.carry = carrySpec || null;
     results.push(result);
-    console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}${result.mimic ? ` (seen ${result.mimic.seen} aborts ${result.mimic.diveAborts} shot ${result.mimic.shot})` : ''}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.tide ? `tides ${result.tide.strikes} dodged ${result.tide.dodged} cancelled ${result.tide.cancelled}, ` : ''}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs} hpLost open/closed ${result.pursuer.hpLostOpen}/${result.pursuer.hpLostClosed} openNear ${result.pursuer.openNearSeconds}/${result.pursuer.openSeconds}s, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills} lifetimes ${result.criers.lifetimes.join('/')}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}${result.vine ? `vine windups/binds ${result.vine.windups}/${result.vine.binds} mash/cut/timeout ${result.vine.mashEscapes}/${result.vine.cuts}/${result.vine.timeouts}, ` : ''}near<4/<8 ${result.proximity.closeSeconds}/${result.proximity.nearSeconds}s avgNearest ${result.proximity.averageNearest}, ${result.splitshells ? `shells ${result.splitshells.spawned} shot/burst ${result.splitshells.shot}/${result.splitshells.burst} halves ${result.splitshells.halves} halfLife ${result.splitshells.halfLifetimes.join('/')} dmg whole/half ${result.splitshells.damageWhole}/${result.splitshells.damageHalf}${shellBurst ? ` held ${result.splitshells.heldSeconds}s fired ${result.splitshells.heldFired}/${result.splitshells.timeoutFired}` : ''}, ` : ''}${result.rootsuckers ? `roots ${result.rootsuckers.spawned} dry ${result.rootsuckers.drySeconds}s inside ${result.rootsuckers.insideSeconds}s hunt ${result.rootsuckers.huntSeconds}s life ${result.rootsuckers.lifetimes.join('/')} r ${result.rootsuckers.deathRadii.join('/')}, ` : ''}voices ${Object.entries(result.voices.counts).map(([k, v]) => `${k}:${v}`).join(' ')}, maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
+    console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}${result.mimic ? ` (seen ${result.mimic.seen} aborts ${result.mimic.diveAborts} shot ${result.mimic.shot})` : ''}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.tide ? `tides ${result.tide.strikes} dodged ${result.tide.dodged} cancelled ${result.tide.cancelled}, ` : ''}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs} hpLost open/closed ${result.pursuer.hpLostOpen}/${result.pursuer.hpLostClosed} openNear ${result.pursuer.openNearSeconds}/${result.pursuer.openSeconds}s, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills} lifetimes ${result.criers.lifetimes.join('/')}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}${result.vine ? `vine windups/binds ${result.vine.windups}/${result.vine.binds} mash/cut/timeout ${result.vine.mashEscapes}/${result.vine.cuts}/${result.vine.timeouts}, ` : ''}near<4/<8 ${result.proximity.closeSeconds}/${result.proximity.nearSeconds}s avgNearest ${result.proximity.averageNearest}, ${result.splitshells ? `shells ${result.splitshells.spawned} shot/burst ${result.splitshells.shot}/${result.splitshells.burst} halves ${result.splitshells.halves} halfLife ${result.splitshells.halfLifetimes.join('/')} dmg whole/half ${result.splitshells.damageWhole}/${result.splitshells.damageHalf}${shellBurst ? ` held ${result.splitshells.heldSeconds}s fired ${result.splitshells.heldFired}/${result.splitshells.timeoutFired}` : ''}, ` : ''}${result.rootsuckers ? `roots ${result.rootsuckers.spawned} dry ${result.rootsuckers.drySeconds}s inside ${result.rootsuckers.insideSeconds}s hunt ${result.rootsuckers.huntSeconds}s life ${result.rootsuckers.lifetimes.join('/')} r ${result.rootsuckers.deathRadii.join('/')}, ` : ''}${result.swarmbirds ? `flocks ${result.swarmbirds.flocks} dmg ${result.swarmbirds.damage} hits ${result.swarmbirds.hits} hunted ${result.swarmbirds.huntSeconds}s seen ${result.swarmbirds.onScreenSeconds}s unit ${result.swarmbirds.unitOnScreen} shot/burst ${result.swarmbirds.shot}/${result.swarmbirds.burstKills} life ${result.swarmbirds.lifetimes.join('/')} held ${result.swarmbirds.heldSeconds}s landings ${result.swarmbirds.landings}, ` : ''}air ${result.airSeconds}s, voices ${Object.entries(result.voices.counts).map(([k, v]) => `${k}:${v}`).join(' ')}, maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
     if (run === 0) await page.screenshot({ path: 'tmp/bot/last-run.png' }).catch(() => {});
     let audio = [];
     if (recordDir) {
@@ -938,7 +1017,7 @@ try {
 const wins = results.filter(result => result.victory);
 const average = (list, key) => list.length ? Math.round(list.reduce((sum, item) => sum + (item[key] ?? 0), 0) / list.length * 10) / 10 : null;
 const report = {
-  date: new Date().toISOString(), characterId, stageId, speed, runs, dodge, shake, mimicAware, bossRange, chase, thirstDeny, fly, pursuerTiming, crierHunt, style, rootHunt, rootRange, shellBurst, startAt, carry: carrySpec || null,
+  date: new Date().toISOString(), characterId, stageId, speed, runs, dodge, shake, mimicAware, bossRange, chase, thirstDeny, fly, pursuerTiming, crierHunt, style, rootHunt, rootRange, shellBurst, flock, startAt, carry: carrySpec || null,
   winRate: wins.length / results.length,
   averageKillTime: average(wins, 'motherKilledAt'),
   averageDamage: average(results, 'damageTaken'),
@@ -946,7 +1025,7 @@ const report = {
   deaths: results.filter(result => result.diedAt !== null).map(result => result.diedAt),
   results
 };
-const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-${style}` : ''}${rootHunt ? `-root${rootRange}` : ''}${shellBurst ? '-shellburst' : ''}${carrySpec ? `-carry-${carrySpec.replace(/[^\w]+/g, '_')}` : ''}-${Date.now()}.json`;
+const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-${style}` : ''}${rootHunt ? `-root${rootRange}` : ''}${shellBurst ? '-shellburst' : ''}${flock !== 'ignore' ? `-flock_${flock}` : ''}${carrySpec ? `-carry-${carrySpec.replace(/[^\w]+/g, '_')}` : ''}-${Date.now()}.json`;
 await writeFile(file, JSON.stringify(report, null, 2));
 console.log(`winRate ${report.winRate}, avgKill ${report.averageKillTime ?? "-"}s, avgDamage ${report.averageDamage}, avgLevel ${report.averageLevel}, deaths ${JSON.stringify(report.deaths)}`);
 console.log(`saved ${file}`);

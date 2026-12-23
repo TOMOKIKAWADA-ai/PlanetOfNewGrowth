@@ -70,3 +70,19 @@ test('a swarm bird hunts a bird-form player after noticing, and backs off when t
   assert.equal(bird.swarm.mode, 'orbit');
   assert.equal(game.player.damage, damage, 'no hits on a human player');
 });
+
+test('a hunting swarm bird grows to huntScale and shrinks back, without changing its reach', () => {
+  const game = createGame();
+  const bird = new Enemy(game, 'swarmbird', new THREE.Vector3(cfg.orbitRadius, 0, 0));
+  const base = bird.model.userData.swarmBaseScale ?? 1.6;
+  const radius = bird.radius;
+  game.player.form = 'bird';
+  game.player.visualHeight = Config.player.birdHeight;
+  step(bird, 4);
+  assert.ok(Math.abs(bird.model.scale.x - base * cfg.huntScale) < 0.05, `grew to ${bird.model.scale.x.toFixed(2)}`);
+  assert.equal(bird.radius, radius);
+  game.player.form = 'human';
+  game.player.visualHeight = 0;
+  step(bird, 4);
+  assert.ok(Math.abs(bird.model.scale.x - base) < 0.05);
+});
