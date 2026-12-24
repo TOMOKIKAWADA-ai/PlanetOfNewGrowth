@@ -9,6 +9,7 @@
 //   node scripts/bot-play.mjs --runs 3 --stage 5 --style human --rootHunt 1 --rootRange 5   (A64: goes after root suckers)
 //   node scripts/bot-play.mjs --runs 3 --stage 3 --character akame --style human --shellBurst 1   (A31: bursts on split shells)
 //   node scripts/bot-play.mjs --runs 4 --stage 2 --flock clear   (A32: how to answer swarm birds: ignore / land / clear)
+//   node scripts/bot-play.mjs --runs 4 --stage 6 --inhale human --petal crier,hand   (A33: the white lotus core)
 //
 // --carry (backlog A17) starts the chapter with carry-over picks from earlier chapters, as if they had been chosen
 // on the result screen: "<chapter>:<rewardId>[+<upgradeId>]" separated by commas, e.g. "1:waterLine+multishot,2:sharpSeeds".
@@ -96,6 +97,12 @@ const shellBurstHold = Number(args.shellBurstHold ?? 15);
 const flock = ['land', 'clear'].includes(args.flock) ? args.flock : 'ignore';
 const flockSeek = Number(args.flockSeek ?? 14);
 const flockWait = Number(args.flockWait ?? 4);
+// --inhale human (A33, 2026-12-24): answer the white lotus core's inhale (chapter 6) as the screen asks: turn back to
+// human as soon as its warning starts and do not take off until it is over. "ignore" (default) is the old behaviour.
+const inhale = args.inhale === 'human' ? 'human' : 'ignore';
+// --petal <species,species> (A33): break the lotus petals that hatch these species first, in this order
+// (footprint, swarmbird, splitshell, crier, hand, rootsucker), then the nearest. Default: always the nearest.
+const petalOrder = (args.petal ?? '').split(',').filter(Boolean);
 const recordDir = args.record ?? null;
 // --start <seconds> skips the stage clock ahead (e.g. 170 to record or check a chapter's boss without the first three minutes).
 const startAt = Number(args.start ?? 0);
@@ -157,7 +164,7 @@ function flashScreen() {
 
 // Runs inside the page. Seeded Math.random keeps runs comparable; the bot reads game state and drives
 // the same touch-input entry points the on-screen stick uses.
-function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait }) {
+function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder }) {
   let state = seed >>> 0 || 1;
   Math.random = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
@@ -194,6 +201,27 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
   game.clearSwarmbirdsByBurst = function (...args) {
     inFlockBurst = true;
     try { return clearSwarmbirdsByBurst.apply(this, args); } finally { inFlockBurst = false; }
+  };
+  // A33: the white lotus core. petals: which petal broke when (battle time) and the species it hatched. During the inhale
+  // (its warning not included): seconds, seconds in bird form, and seconds inside the core's bite radius.
+  // landings: birds turned back to human for the inhale (--inhale human).
+  stats.lotus = { petals: [], inhaleSeconds: 0, inhaleBirdSeconds: 0, biteZoneSeconds: 0, landings: 0, openSeconds: 0, openNearSeconds: 0 };
+  const onLotusPetalBroken = game.onLotusPetalBroken;
+  game.onLotusPetalBroken = function (petal, ...rest) {
+    stats.lotus.petals.push({ species: petal.lotusSpecies, t: Math.round(game.elapsed * 10) / 10, form: player.form });
+    return onLotusPetalBroken.call(this, petal, ...rest);
+  };
+  const lotusOf = () => (game.bossEggs ?? []).find(body => !body.dead && body.lotusRole === 'core')?.lotus ?? null;
+  const inhaleActive = () => ['inhaleWarning', 'inhale'].includes(lotusOf()?.attack);
+  const wantedPetal = () => {
+    if (!petalOrder.length) return null;
+    const lotus = lotusOf();
+    if (!lotus || lotus.state !== 'closed') return null;
+    for (const species of petalOrder) {
+      const petal = lotus.petals.find(body => !body.dead && body.lotusSpecies === species);
+      if (petal) return petal;
+    }
+    return null;
   };
   const birdsHunting = () => player.form === 'bird' && (game.swarmFlocks ?? []).some(f => f.birds.some(b => !b.dead && b.swarm.mode === 'hunt'));
   const flockNear = () => (game.swarmFlocks ?? []).some(f => f.birds.some(b => !b.dead
@@ -474,7 +502,7 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     let motherBest = Infinity;
     // The white lotus (chapter 6): once the core has opened, go for the core rather than the petals left.
     const bossTargets = game.getBossTargets ? game.getBossTargets() : [];
-    const openCore = bossTargets.find(body => body.lotusRole === 'core');
+    const openCore = bossTargets.find(body => body.lotusRole === 'core') ?? wantedPetal();
     for (const body of openCore ? [openCore] : bossTargets) {
       const d2 = (body.position.x - p.x) ** 2 + (body.position.z - p.z) ** 2;
       if (d2 < motherBest) { motherBest = d2; mother = body; }
@@ -573,7 +601,7 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     const nearbyEggs = game.eggs.filter(egg => !egg.dead && !(mimicAware && egg.isMimic)
       && (egg.position.x - player.position.x) ** 2 + (egg.position.z - player.position.z) ** 2 < 225).length;
     const bosses = (game.bossEggs ?? []).filter(body => !body.dead);
-    const mother = bosses.find(body => body.shockwaveState === 'warning') ?? bosses.find(body => !body.swarmDown && (!game.getBossTargets || game.getBossTargets().includes(body))) ?? null;
+    const mother = bosses.find(body => body.shockwaveState === 'warning') ?? wantedPetal() ?? bosses.find(body => !body.swarmDown && (!game.getBossTargets || game.getBossTargets().includes(body))) ?? null;
     // Stay airborne until the released wave has finished travelling, not just through the warning.
     if (mother?.shockwaveState === 'warning') lastWarningAt = game.elapsed;
     const waveActive = mother?.shockwaveState === 'warning'
@@ -591,6 +619,20 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
       else if (player.form === 'human' && game.isWaterPosition(player.position) && player.mp > 5) {
         stats.transforms++;
         press('transform');
+      }
+      return;
+    }
+    if (inhale === 'human' && inhaleActive() && !shockwaveComing) {
+      // A33: the core inhales: come down (a dive already under way has to finish first) and stay human until it is over.
+      if (player.form === 'bird') {
+        if (player.diveState === 'ready') { stats.lotus.landings++; press('transform'); }
+        return;
+      }
+      if (player.form === 'human' && player.burst >= 100 && player.burstCooldownTimer <= 0) {
+        stats.bursts++;
+        mark('burst', { kills: 0 });
+        lastBurst = { event: stats.events.at(-1), at: game.elapsed, kills: stats.kills };
+        press('burst');
       }
       return;
     }
@@ -762,6 +804,18 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     }
     if (hunted) stats.flocks.huntSeconds += dt;
     if (seen) stats.flocks.onScreenSeconds += dt;
+    // A33: the white lotus core, once open.
+    const lotus = lotusOf();
+    if (lotus?.state === 'open') {
+      const coreD2 = (lotus.core.position.x - player.position.x) ** 2 + (lotus.core.position.z - player.position.z) ** 2;
+      stats.lotus.openSeconds += dt;
+      if (coreD2 < 36) stats.lotus.openNearSeconds += dt;
+      if (lotus.attack === 'inhale') {
+        stats.lotus.inhaleSeconds += dt;
+        if (player.form === 'bird') stats.lotus.inhaleBirdSeconds += dt;
+        if (coreD2 <= Config.boss.whiteLotusCore.inhaleBiteRadius ** 2) stats.lotus.biteZoneSeconds += dt;
+      }
+    }
     // A28: how close the bot plays. Seconds with an enemy within 4 / 8, and the nearest-enemy distance summed for an average.
     let nearest = Infinity;
     for (const enemy of game.enemies) {
@@ -917,7 +971,12 @@ function summarize(game, stats) {
       list: stats.roots.list
     } : null,
     synergies: game.synergyStats?.activated.length ? { ...game.synergyStats } : null,
-    lotus: game.lotusStats ? { ...game.lotusStats, broken: game.motherEgg?.lotus?.broken ?? 0 } : null,
+    lotus: game.lotusStats ? {
+      ...game.lotusStats, broken: stats.lotus.petals.length, petals: stats.lotus.petals, landings: stats.lotus.landings,
+      ...Object.fromEntries(['inhaleSeconds', 'inhaleBirdSeconds', 'biteZoneSeconds', 'openSeconds', 'openNearSeconds']
+        .map(key => [key, Math.round(stats.lotus[key] * 10) / 10])),
+      inhaleDamage: Math.round(stats.damageBySource.lotusInhale ?? 0), shockwaveDamage: Math.round(stats.damageBySource.motherShockwave ?? 0)
+    } : null,
     swarm: game.motherEgg?.swarm ? (() => {
       const swarm = game.motherEgg.swarm;
       const round = (t) => Math.round(t * 10) / 10;
@@ -984,7 +1043,7 @@ try {
     await page.locator('[data-action="skip"]').click();
     if (await page.locator('#forecastStart').isVisible()) await page.locator('#forecastStart').click(); // 朝の孵化予報（Config.forecast.enabled）
     await page.waitForFunction(() => window.__botTest.game?.state === 'playing', null, { timeout: 60000 });
-    await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait });
+    await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder });
     const flashes = recordDir ? [await page.evaluate(flashScreen)] : [];
     await page.waitForFunction(() => Boolean(window.__botTest.game.outcome), null, { timeout: 15 * 60 * 1000, polling: 1000 });
     const result = await page.evaluate(summarize.toString().replace(/^function summarize/, '(function') + ')(window.__botTest.game, window.__botStats)');
@@ -993,7 +1052,7 @@ try {
     result.errors = errors;
     result.carry = carrySpec || null;
     results.push(result);
-    console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}${result.mimic ? ` (seen ${result.mimic.seen} aborts ${result.mimic.diveAborts} shot ${result.mimic.shot})` : ''}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.tide ? `tides ${result.tide.strikes} dodged ${result.tide.dodged} cancelled ${result.tide.cancelled}, ` : ''}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs} hpLost open/closed ${result.pursuer.hpLostOpen}/${result.pursuer.hpLostClosed} openNear ${result.pursuer.openNearSeconds}/${result.pursuer.openSeconds}s, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills} lifetimes ${result.criers.lifetimes.join('/')}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}${result.vine ? `vine windups/binds ${result.vine.windups}/${result.vine.binds} mash/cut/timeout ${result.vine.mashEscapes}/${result.vine.cuts}/${result.vine.timeouts}, ` : ''}near<4/<8 ${result.proximity.closeSeconds}/${result.proximity.nearSeconds}s avgNearest ${result.proximity.averageNearest}, ${result.splitshells ? `shells ${result.splitshells.spawned} shot/burst ${result.splitshells.shot}/${result.splitshells.burst} halves ${result.splitshells.halves} halfLife ${result.splitshells.halfLifetimes.join('/')} dmg whole/half ${result.splitshells.damageWhole}/${result.splitshells.damageHalf}${shellBurst ? ` held ${result.splitshells.heldSeconds}s fired ${result.splitshells.heldFired}/${result.splitshells.timeoutFired}` : ''}, ` : ''}${result.rootsuckers ? `roots ${result.rootsuckers.spawned} dry ${result.rootsuckers.drySeconds}s inside ${result.rootsuckers.insideSeconds}s hunt ${result.rootsuckers.huntSeconds}s life ${result.rootsuckers.lifetimes.join('/')} r ${result.rootsuckers.deathRadii.join('/')}, ` : ''}${result.swarmbirds ? `flocks ${result.swarmbirds.flocks} dmg ${result.swarmbirds.damage} hits ${result.swarmbirds.hits} hunted ${result.swarmbirds.huntSeconds}s seen ${result.swarmbirds.onScreenSeconds}s unit ${result.swarmbirds.unitOnScreen} shot/burst ${result.swarmbirds.shot}/${result.swarmbirds.burstKills} life ${result.swarmbirds.lifetimes.join('/')} held ${result.swarmbirds.heldSeconds}s landings ${result.swarmbirds.landings}, ` : ''}air ${result.airSeconds}s, voices ${Object.entries(result.voices.counts).map(([k, v]) => `${k}:${v}`).join(' ')}, maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
+    console.log(`run ${run + 1}: ${result.victory ? 'WIN' : 'LOSE'} at ${result.endedAt}s, level ${result.finalLevel}, damage ${result.damageTaken}, shockwave hit/dodged ${result.shockwaves.reached - result.shockwaves.dodged}/${result.shockwaves.dodged}, mimic stuns ${result.mimicStuns}${result.mimic ? ` (seen ${result.mimic.seen} aborts ${result.mimic.diveAborts} shot ${result.mimic.shot})` : ''}, ${result.thirst?.drains ? `thirst drains ${result.thirst.drains} eaten/denied ${result.thirst.eggsConsumed}/${result.thirst.eggsDenied} healed ${result.thirst.healed}, ` : ""}${result.tide ? `tides ${result.tide.strikes} dodged ${result.tide.dodged} cancelled ${result.tide.cancelled}, ` : ''}${result.pursuer ? `pursuer lays ${result.pursuer.lays} eggs ${result.pursuer.eggs} hpLost open/closed ${result.pursuer.hpLostOpen}/${result.pursuer.hpLostClosed} openNear ${result.pursuer.openNearSeconds}/${result.pursuer.openSeconds}s, ` : ''}${result.footprints ? `footprints ${result.footprints.spawned} lost ${result.footprints.lost} hits ${result.footprints.hits}, ` : ''}${result.criers ? `criers ${result.criers.spawned} cries ${result.criers.cries} hurried ${result.criers.eggsHurried} diveKills ${result.criers.diveKills} lifetimes ${result.criers.lifetimes.join('/')}, ` : ''}${result.hands ? `hands ${result.hands.spawned} grabs ${result.hands.grabs}/${result.hands.windups} shaken ${result.hands.shaken} timeouts ${result.hands.timeouts} held ${result.hands.heldSeconds}s, ` : ''}${result.vine ? `vine windups/binds ${result.vine.windups}/${result.vine.binds} mash/cut/timeout ${result.vine.mashEscapes}/${result.vine.cuts}/${result.vine.timeouts}, ` : ''}near<4/<8 ${result.proximity.closeSeconds}/${result.proximity.nearSeconds}s avgNearest ${result.proximity.averageNearest}, ${result.splitshells ? `shells ${result.splitshells.spawned} shot/burst ${result.splitshells.shot}/${result.splitshells.burst} halves ${result.splitshells.halves} halfLife ${result.splitshells.halfLifetimes.join('/')} dmg whole/half ${result.splitshells.damageWhole}/${result.splitshells.damageHalf}${shellBurst ? ` held ${result.splitshells.heldSeconds}s fired ${result.splitshells.heldFired}/${result.splitshells.timeoutFired}` : ''}, ` : ''}${result.rootsuckers ? `roots ${result.rootsuckers.spawned} dry ${result.rootsuckers.drySeconds}s inside ${result.rootsuckers.insideSeconds}s hunt ${result.rootsuckers.huntSeconds}s life ${result.rootsuckers.lifetimes.join('/')} r ${result.rootsuckers.deathRadii.join('/')}, ` : ''}${result.swarmbirds ? `flocks ${result.swarmbirds.flocks} dmg ${result.swarmbirds.damage} hits ${result.swarmbirds.hits} hunted ${result.swarmbirds.huntSeconds}s seen ${result.swarmbirds.onScreenSeconds}s unit ${result.swarmbirds.unitOnScreen} shot/burst ${result.swarmbirds.shot}/${result.swarmbirds.burstKills} life ${result.swarmbirds.lifetimes.join('/')} held ${result.swarmbirds.heldSeconds}s landings ${result.swarmbirds.landings}, ` : ''}${result.lotus ? `lotus open ${result.lotus.openedAt} petals ${result.lotus.petals.map(p => `${p.species}@${p.t}`).join('/')} inhales ${result.lotus.inhales} (${result.lotus.inhaleSeconds}s bird ${result.lotus.inhaleBirdSeconds}s zone ${result.lotus.biteZoneSeconds}s) bites ${result.lotus.bites} dmg inhale/wave ${result.lotus.inhaleDamage}/${result.lotus.shockwaveDamage} landings ${result.lotus.landings} afterBoss ${result.damageAfterMother}, ` : ''}air ${result.airSeconds}s, voices ${Object.entries(result.voices.counts).map(([k, v]) => `${k}:${v}`).join(' ')}, maxEggs ${result.maxEggs}, maxEnemies ${result.maxEnemies}, fps ${result.renderFps}, real ${result.realSeconds}s${errors.length ? `, errors ${errors.length}` : ''}`);
     if (run === 0) await page.screenshot({ path: 'tmp/bot/last-run.png' }).catch(() => {});
     let audio = [];
     if (recordDir) {
@@ -1017,7 +1076,7 @@ try {
 const wins = results.filter(result => result.victory);
 const average = (list, key) => list.length ? Math.round(list.reduce((sum, item) => sum + (item[key] ?? 0), 0) / list.length * 10) / 10 : null;
 const report = {
-  date: new Date().toISOString(), characterId, stageId, speed, runs, dodge, shake, mimicAware, bossRange, chase, thirstDeny, fly, pursuerTiming, crierHunt, style, rootHunt, rootRange, shellBurst, flock, startAt, carry: carrySpec || null,
+  date: new Date().toISOString(), characterId, stageId, speed, runs, dodge, shake, mimicAware, bossRange, chase, thirstDeny, fly, pursuerTiming, crierHunt, style, rootHunt, rootRange, shellBurst, flock, inhale, petalOrder, startAt, carry: carrySpec || null,
   winRate: wins.length / results.length,
   averageKillTime: average(wins, 'motherKilledAt'),
   averageDamage: average(results, 'damageTaken'),
@@ -1025,7 +1084,7 @@ const report = {
   deaths: results.filter(result => result.diedAt !== null).map(result => result.diedAt),
   results
 };
-const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-${style}` : ''}${rootHunt ? `-root${rootRange}` : ''}${shellBurst ? '-shellburst' : ''}${flock !== 'ignore' ? `-flock_${flock}` : ''}${carrySpec ? `-carry-${carrySpec.replace(/[^\w]+/g, '_')}` : ''}-${Date.now()}.json`;
+const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-${style}` : ''}${rootHunt ? `-root${rootRange}` : ''}${shellBurst ? '-shellburst' : ''}${flock !== 'ignore' ? `-flock_${flock}` : ''}${inhale !== 'ignore' ? `-inhale_${inhale}` : ''}${petalOrder.length ? `-petal_${petalOrder.join('_')}` : ''}${carrySpec ? `-carry-${carrySpec.replace(/[^\w]+/g, '_')}` : ''}-${Date.now()}.json`;
 await writeFile(file, JSON.stringify(report, null, 2));
 console.log(`winRate ${report.winRate}, avgKill ${report.averageKillTime ?? "-"}s, avgDamage ${report.averageDamage}, avgLevel ${report.averageLevel}, deaths ${JSON.stringify(report.deaths)}`);
 console.log(`saved ${file}`);
