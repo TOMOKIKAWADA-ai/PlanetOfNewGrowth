@@ -17,3 +17,6 @@ promo/**/*.webm
 promo/**/*.png
 promo/**/*.jpg
 promo/**/*.events.json
+
+# Claude Code local settings (per-machine permissions)
+.claude/settings.local.json
