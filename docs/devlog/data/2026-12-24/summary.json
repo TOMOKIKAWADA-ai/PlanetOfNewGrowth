@@ -1,0 +1,2222 @@
+{
+  "summary": {
+    "logic": {
+      "base": {
+        "n": 54,
+        "wins": 40,
+        "hpLoss": 3,
+        "seconds": 213.06,
+        "damage": 119.37,
+        "kills": 103.5,
+        "range": 76.87,
+        "fps": null
+      },
+      "after": {
+        "n": 54,
+        "wins": 40,
+        "hpLoss": 3,
+        "seconds": 213.06,
+        "damage": 119.37,
+        "kills": 103.5,
+        "range": 76.87,
+        "fps": null
+      },
+      "same": 54
+    },
+    "finalLogic": {
+      "base": {
+        "n": 54,
+        "wins": 40,
+        "hpLoss": 3,
+        "seconds": 213.06,
+        "damage": 119.37,
+        "kills": 103.5,
+        "range": 76.87,
+        "fps": null
+      },
+      "after": {
+        "n": 54,
+        "wins": 40,
+        "hpLoss": 3,
+        "seconds": 213.06,
+        "damage": 119.37,
+        "kills": 103.5,
+        "range": 76.87,
+        "fps": null
+      },
+      "same": 54
+    },
+    "render": {
+      "base": {
+        "n": 54,
+        "wins": 33,
+        "hpLoss": 6,
+        "seconds": 215.49,
+        "damage": 138.43,
+        "kills": 99.69,
+        "range": 79.56,
+        "fps": 49.41
+      },
+      "after": {
+        "n": 54,
+        "wins": 33,
+        "hpLoss": 6,
+        "seconds": 215.49,
+        "damage": 138.43,
+        "kills": 99.69,
+        "range": 79.56,
+        "fps": 52.71
+      },
+      "same": 54
+    },
+    "base": [
+      {
+        "n": 9,
+        "wins": 9,
+        "hpLoss": 0,
+        "seconds": 202.4,
+        "damage": 54.11,
+        "kills": 73,
+        "range": 46.89,
+        "fps": null
+      },
+      {
+        "n": 9,
+        "wins": 7,
+        "hpLoss": 0,
+        "seconds": 207.72,
+        "damage": 137,
+        "kills": 104.44,
+        "range": 58.67,
+        "fps": null
+      },
+      {
+        "n": 9,
+        "wins": 8,
+        "hpLoss": 0,
+        "seconds": 206.39,
+        "damage": 119.56,
+        "kills": 74.11,
+        "range": 83.89,
+        "fps": null
+      },
+      {
+        "n": 9,
+        "wins": 9,
+        "hpLoss": 0,
+        "seconds": 207.54,
+        "damage": 125.89,
+        "kills": 89.11,
+        "range": 56.44,
+        "fps": null
+      },
+      {
+        "n": 9,
+        "wins": 3,
+        "hpLoss": 3,
+        "seconds": 224.11,
+        "damage": 159.44,
+        "kills": 126.67,
+        "range": 101.78,
+        "fps": null
+      },
+      {
+        "n": 9,
+        "wins": 4,
+        "hpLoss": 0,
+        "seconds": 230.2,
+        "damage": 120.22,
+        "kills": 153.67,
+        "range": 113.56,
+        "fps": null
+      }
+    ],
+    "after": [
+      {
+        "n": 9,
+        "wins": 9,
+        "hpLoss": 0,
+        "seconds": 202.4,
+        "damage": 54.11,
+        "kills": 73,
+        "range": 46.89,
+        "fps": null
+      },
+      {
+        "n": 9,
+        "wins": 7,
+        "hpLoss": 0,
+        "seconds": 207.72,
+        "damage": 137,
+        "kills": 104.44,
+        "range": 58.67,
+        "fps": null
+      },
+      {
+        "n": 9,
+        "wins": 8,
+        "hpLoss": 0,
+        "seconds": 206.39,
+        "damage": 119.56,
+        "kills": 74.11,
+        "range": 83.89,
+        "fps": null
+      },
+      {
+        "n": 9,
+        "wins": 9,
+        "hpLoss": 0,
+        "seconds": 207.54,
+        "damage": 125.89,
+        "kills": 89.11,
+        "range": 56.44,
+        "fps": null
+      },
+      {
+        "n": 9,
+        "wins": 3,
+        "hpLoss": 3,
+        "seconds": 224.11,
+        "damage": 159.44,
+        "kills": 126.67,
+        "range": 101.78,
+        "fps": null
+      },
+      {
+        "n": 9,
+        "wins": 4,
+        "hpLoss": 0,
+        "seconds": 230.2,
+        "damage": 120.22,
+        "kills": 153.67,
+        "range": 113.56,
+        "fps": null
+      }
+    ],
+    "renderBase": [
+      {
+        "n": 9,
+        "wins": 9,
+        "hpLoss": 0,
+        "seconds": 203.16,
+        "damage": 52.78,
+        "kills": 70.78,
+        "range": 52.78,
+        "fps": 64.09
+      },
+      {
+        "n": 9,
+        "wins": 7,
+        "hpLoss": 0,
+        "seconds": 206.71,
+        "damage": 139.11,
+        "kills": 94.22,
+        "range": 57.56,
+        "fps": 54.59
+      },
+      {
+        "n": 9,
+        "wins": 8,
+        "hpLoss": 0,
+        "seconds": 213.41,
+        "damage": 190.11,
+        "kills": 98.33,
+        "range": 90.33,
+        "fps": 45.99
+      },
+      {
+        "n": 9,
+        "wins": 8,
+        "hpLoss": 0,
+        "seconds": 210.8,
+        "damage": 120.33,
+        "kills": 90.56,
+        "range": 57.67,
+        "fps": 58.24
+      },
+      {
+        "n": 9,
+        "wins": 1,
+        "hpLoss": 6,
+        "seconds": 218.87,
+        "damage": 195.89,
+        "kills": 104.89,
+        "range": 104.33,
+        "fps": 45.14
+      },
+      {
+        "n": 9,
+        "wins": 0,
+        "hpLoss": 0,
+        "seconds": 240,
+        "damage": 132.33,
+        "kills": 139.33,
+        "range": 114.67,
+        "fps": 28.39
+      }
+    ],
+    "renderAfter": [
+      {
+        "n": 9,
+        "wins": 9,
+        "hpLoss": 0,
+        "seconds": 203.16,
+        "damage": 52.78,
+        "kills": 70.78,
+        "range": 52.78,
+        "fps": 75.06
+      },
+      {
+        "n": 9,
+        "wins": 7,
+        "hpLoss": 0,
+        "seconds": 206.71,
+        "damage": 139.11,
+        "kills": 94.22,
+        "range": 57.56,
+        "fps": 56.71
+      },
+      {
+        "n": 9,
+        "wins": 8,
+        "hpLoss": 0,
+        "seconds": 213.41,
+        "damage": 190.11,
+        "kills": 98.33,
+        "range": 90.33,
+        "fps": 43.99
+      },
+      {
+        "n": 9,
+        "wins": 8,
+        "hpLoss": 0,
+        "seconds": 210.8,
+        "damage": 120.33,
+        "kills": 90.56,
+        "range": 57.67,
+        "fps": 55.54
+      },
+      {
+        "n": 9,
+        "wins": 1,
+        "hpLoss": 6,
+        "seconds": 218.87,
+        "damage": 195.89,
+        "kills": 104.89,
+        "range": 104.33,
+        "fps": 49.01
+      },
+      {
+        "n": 9,
+        "wins": 0,
+        "hpLoss": 0,
+        "seconds": 240,
+        "damage": 132.33,
+        "kills": 139.33,
+        "range": 114.67,
+        "fps": 35.96
+      }
+    ],
+    "keep2": {
+      "n": 9,
+      "wins": 7,
+      "hpLoss": 0,
+      "seconds": 207.72,
+      "damage": 137,
+      "kills": 104.44,
+      "range": 58.67,
+      "fps": null,
+      "eggs": 5.38,
+      "enemies": 8.3,
+      "points": 81,
+      "sparse": 2,
+      "persistent": 0
+    },
+    "human2": {
+      "n": 9,
+      "wins": 5,
+      "hpLoss": 3,
+      "seconds": 188.53,
+      "damage": 205.11,
+      "kills": 105.11,
+      "range": 54.11,
+      "fps": null,
+      "eggs": 4.61,
+      "enemies": 7.34,
+      "points": 79,
+      "sparse": 0,
+      "persistent": 0
+    },
+    "keep4": {
+      "n": 9,
+      "wins": 9,
+      "hpLoss": 0,
+      "seconds": 207.54,
+      "damage": 125.89,
+      "kills": 89.11,
+      "range": 56.44,
+      "fps": null,
+      "eggs": 5.32,
+      "enemies": 8.52,
+      "points": 81,
+      "sparse": 4,
+      "persistent": 0
+    },
+    "human4": {
+      "n": 9,
+      "wins": 6,
+      "hpLoss": 2,
+      "seconds": 211.09,
+      "damage": 242.11,
+      "kills": 130.67,
+      "range": 63.33,
+      "fps": null,
+      "eggs": 4.21,
+      "enemies": 6.83,
+      "points": 81,
+      "sparse": 1,
+      "persistent": 0
+    },
+    "control2": {
+      "n": 6,
+      "wins": 5,
+      "hpLoss": 0,
+      "seconds": 210.53,
+      "damage": 129,
+      "kills": 114.33,
+      "range": 66.17,
+      "fps": null,
+      "drops": 27,
+      "recovered": 22,
+      "secondsToRecover": 6,
+      "surge": 360,
+      "lull": 97,
+      "calm": 469
+    },
+    "unlimited2": {
+      "n": 6,
+      "wins": 4,
+      "hpLoss": 0,
+      "seconds": 215.72,
+      "damage": 141.33,
+      "kills": 119,
+      "range": 70.83,
+      "fps": null,
+      "drops": 28,
+      "recovered": 25,
+      "secondsToRecover": 5.99,
+      "surge": 360,
+      "lull": 99,
+      "calm": 575
+    },
+    "faster2": {
+      "n": 6,
+      "wins": 5,
+      "hpLoss": 0,
+      "seconds": 210.12,
+      "damage": 168.17,
+      "kills": 99.67,
+      "range": 57,
+      "fps": null,
+      "drops": 26,
+      "recovered": 25,
+      "secondsToRecover": 6.39,
+      "surge": 347,
+      "lull": 78,
+      "calm": 496
+    },
+    "control3": {
+      "n": 12,
+      "wins": 6,
+      "hpLoss": 3,
+      "seconds": 220.66,
+      "damage": 167.75,
+      "kills": 104.75,
+      "range": 102.25,
+      "fps": null,
+      "drops": 53,
+      "recovered": 51,
+      "secondsToRecover": 4.95,
+      "surge": 1001,
+      "lull": 266,
+      "calm": 1267
+    },
+    "surgeTrial3": {
+      "n": 12,
+      "wins": 5,
+      "hpLoss": 5,
+      "seconds": 219.44,
+      "damage": 174.83,
+      "kills": 129.58,
+      "range": 101.5,
+      "fps": null,
+      "drops": 61,
+      "recovered": 56,
+      "secondsToRecover": 6.86,
+      "surge": 1195,
+      "lull": 176,
+      "calm": 1289
+    },
+    "trial15": {
+      "n": 3,
+      "wins": 3,
+      "hpLoss": 0,
+      "seconds": 203.5,
+      "damage": 269,
+      "kills": 146.33,
+      "range": 77.67,
+      "fps": null,
+      "inside": 1.27,
+      "mp": 75.24,
+      "rootLife": 58.4,
+      "roots": 4
+    },
+    "trial18": {
+      "n": 3,
+      "wins": 3,
+      "hpLoss": 0,
+      "seconds": 204.87,
+      "damage": 237.33,
+      "kills": 121.33,
+      "range": 79.67,
+      "fps": null,
+      "inside": 1.8,
+      "mp": 71.57,
+      "rootLife": 31.58,
+      "roots": 5
+    },
+    "trial21": {
+      "n": 3,
+      "wins": 1,
+      "hpLoss": 2,
+      "seconds": 173.4,
+      "damage": 192,
+      "kills": 89.33,
+      "range": 74.33,
+      "fps": null,
+      "inside": 5.27,
+      "mp": 76.94,
+      "rootLife": 22.6,
+      "roots": 7
+    },
+    "trial24": {
+      "n": 3,
+      "wins": 1,
+      "hpLoss": 2,
+      "seconds": 173.43,
+      "damage": 192.33,
+      "kills": 89.33,
+      "range": 75,
+      "fps": null,
+      "inside": 5.27,
+      "mp": 76.12,
+      "rootLife": 22.6,
+      "roots": 7
+    },
+    "trial27": {
+      "n": 3,
+      "wins": 2,
+      "hpLoss": 1,
+      "seconds": 193.77,
+      "damage": 239.33,
+      "kills": 137,
+      "range": 69.67,
+      "fps": null,
+      "splits": 7,
+      "halfLife": 7.78,
+      "halfDamage": 0,
+      "wholeDamage": 0,
+      "bursts": 18
+    },
+    "trial30": {
+      "n": 3,
+      "wins": 3,
+      "hpLoss": 0,
+      "seconds": 201.47,
+      "damage": 147.67,
+      "kills": 129.33,
+      "range": 61.33,
+      "fps": null,
+      "splits": 10,
+      "halfLife": 17.53,
+      "halfDamage": 0,
+      "wholeDamage": 0,
+      "bursts": 18
+    },
+    "trial33": {
+      "n": 3,
+      "wins": 3,
+      "hpLoss": 0,
+      "seconds": 203.57,
+      "damage": 253.67,
+      "kills": 148.67,
+      "range": 92.33,
+      "fps": null,
+      "splits": 5,
+      "halfLife": 4.39,
+      "halfDamage": 0,
+      "wholeDamage": 6,
+      "bursts": 14
+    },
+    "trial36": {
+      "n": 3,
+      "wins": 3,
+      "hpLoss": 0,
+      "seconds": 202.73,
+      "damage": 300.67,
+      "kills": 126.33,
+      "range": 66.33,
+      "fps": null,
+      "splits": 6,
+      "halfLife": 10.5,
+      "halfDamage": 0,
+      "wholeDamage": 6,
+      "bursts": 14
+    },
+    "far": {
+      "n": 9,
+      "wins": 4,
+      "hpLoss": 0,
+      "seconds": 230.2,
+      "damage": 120.22,
+      "kills": 153.67,
+      "range": 113.56,
+      "fps": null,
+      "distance": 73.4,
+      "arrival": 12.85,
+      "reached": 9,
+      "opened": 203,
+      "closed": 1
+    },
+    "near": {
+      "n": 9,
+      "wins": 1,
+      "hpLoss": 1,
+      "seconds": 236.08,
+      "damage": 178.89,
+      "kills": 161.89,
+      "range": 110.44,
+      "fps": null,
+      "distance": 37.02,
+      "arrival": 10.21,
+      "reached": 9,
+      "opened": 197.5,
+      "closed": 3
+    },
+    "renderFar": {
+      "n": 9,
+      "wins": 0,
+      "hpLoss": 0,
+      "seconds": 240,
+      "damage": 132.33,
+      "kills": 139.33,
+      "range": 114.67,
+      "fps": 28.39,
+      "distance": 77.32,
+      "arrival": 16.84,
+      "reached": 8,
+      "opened": 201,
+      "closed": 7
+    },
+    "renderNear": {
+      "n": 9,
+      "wins": 0,
+      "hpLoss": 0,
+      "seconds": 240,
+      "damage": 182,
+      "kills": 142.89,
+      "range": 103.67,
+      "fps": 34.93,
+      "distance": 38.24,
+      "arrival": 22.17,
+      "reached": 9,
+      "opened": 222.67,
+      "closed": 6
+    },
+    "tsukimi": [
+      {
+        "n": 18,
+        "wins": 12,
+        "hpLoss": 1,
+        "seconds": 217.32,
+        "damage": 140.11,
+        "kills": 98.06,
+        "range": 80.33,
+        "fps": null
+      },
+      {
+        "n": 6,
+        "wins": 5,
+        "hpLoss": 0,
+        "seconds": 211.12,
+        "damage": 139.17,
+        "kills": 78,
+        "range": 56.33,
+        "fps": null
+      },
+      {
+        "n": 6,
+        "wins": 4,
+        "hpLoss": 0,
+        "seconds": 219.55,
+        "damage": 304.5,
+        "kills": 101.33,
+        "range": 46,
+        "fps": null
+      }
+    ],
+    "akame": [
+      {
+        "n": 18,
+        "wins": 16,
+        "hpLoss": 0,
+        "seconds": 210.34,
+        "damage": 109.28,
+        "kills": 132.56,
+        "range": 82.28,
+        "fps": null
+      },
+      {
+        "n": 6,
+        "wins": 6,
+        "hpLoss": 0,
+        "seconds": 203.28,
+        "damage": 115,
+        "kills": 130.17,
+        "range": 69.67,
+        "fps": null
+      },
+      {
+        "n": 6,
+        "wins": 5,
+        "hpLoss": 1,
+        "seconds": 205.25,
+        "damage": 169.33,
+        "kills": 153.5,
+        "range": 70.5,
+        "fps": null
+      }
+    ],
+    "kiichigo": [
+      {
+        "n": 18,
+        "wins": 12,
+        "hpLoss": 2,
+        "seconds": 211.53,
+        "damage": 108.72,
+        "kills": 79.89,
+        "range": 68,
+        "fps": null
+      },
+      {
+        "n": 6,
+        "wins": 5,
+        "hpLoss": 0,
+        "seconds": 208.5,
+        "damage": 140.17,
+        "kills": 82.17,
+        "range": 46.67,
+        "fps": null
+      },
+      {
+        "n": 6,
+        "wins": 2,
+        "hpLoss": 4,
+        "seconds": 174.63,
+        "damage": 197,
+        "kills": 98.83,
+        "range": 59.67,
+        "fps": null
+      }
+    ]
+  },
+  "ui": {
+    "base": {
+      "screens": [
+        {
+          "mobile": true,
+          "avatars": [
+            2327.300000011921,
+            3138.300000011921
+          ],
+          "loads": {
+            "ms": 3402.699999988079,
+            "bytes": 74237153,
+            "glbBytes": 35188104,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "kiichigo_drone-DvufnN6W.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "footprint_anim-BIC1dNfr.glb",
+              "crier_anim-lfLnW42k.glb",
+              "swarmbird_anim-Ct0ldvUH.glb",
+              "splitshell_anim-DhvFGbYC.glb",
+              "hand_anim-CI3yRVcR.glb",
+              "rootsucker_anim-CAy0_P9-.glb",
+              "lotus_core_anim-DrmueW3K.glb",
+              "lotus_petal_anim-Dnbbiwo1.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "bat_rat_anim-damj466s.glb",
+              "armored_beetle_anim-BLXTPCZx.glb",
+              "tadpole_anim-BvLNfCeD.glb",
+              "dragonfly_nymph_anim-DFHTaUhs.glb",
+              "eye_eggs-evRT-5QI.glb",
+              "rose_cocoon_rtp-iB7bbkoA.glb",
+              "bat_neck_beast_anim-R6w20S5x.glb",
+              "spider_lily_anim-BkNAKLC4.glb",
+              "jellyfish_stalk_anim-OiDBDTYf.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb",
+              "tsukimi_fish-D5dzy35O.glb"
+            ]
+          },
+          "checks": [
+            {
+              "width": 390,
+              "problems": [
+                ".meter.burst + #centerMessage",
+                ".meter.burst + .touch-pause",
+                ".meter.xp + #centerMessage",
+                ".meter.xp + .touch-pause",
+                "#motherPanel + .touch-actions"
+              ],
+              "metersBottom": 133
+            },
+            {
+              "width": 800,
+              "problems": [
+                ".meter.hp + #centerMessage",
+                ".meter.mp + #centerMessage",
+                ".meter.xp + .touch-stick",
+                ".clock + #motherPanel",
+                ".clock + #centerMessage",
+                "#motherPanel + #centerMessage",
+                "#motherPanel + .touch-pause"
+              ],
+              "metersBottom": 264
+            },
+            {
+              "width": 844,
+              "problems": [
+                ".meter.hp + #centerMessage",
+                ".meter.mp + #centerMessage",
+                ".clock + #motherPanel",
+                ".clock + #centerMessage",
+                "#motherPanel + #centerMessage",
+                "#motherPanel + .touch-pause"
+              ],
+              "metersBottom": 264
+            }
+          ],
+          "errors": []
+        },
+        {
+          "mobile": false,
+          "avatars": [
+            444.69999998807907,
+            625.6999999880791
+          ],
+          "loads": {
+            "ms": 3131.800000011921,
+            "bytes": 74237153,
+            "glbBytes": 35188104,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "kiichigo_drone-DvufnN6W.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "footprint_anim-BIC1dNfr.glb",
+              "crier_anim-lfLnW42k.glb",
+              "swarmbird_anim-Ct0ldvUH.glb",
+              "splitshell_anim-DhvFGbYC.glb",
+              "hand_anim-CI3yRVcR.glb",
+              "rootsucker_anim-CAy0_P9-.glb",
+              "lotus_core_anim-DrmueW3K.glb",
+              "lotus_petal_anim-Dnbbiwo1.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "bat_rat_anim-damj466s.glb",
+              "armored_beetle_anim-BLXTPCZx.glb",
+              "dragonfly_nymph_anim-DFHTaUhs.glb",
+              "tadpole_anim-BvLNfCeD.glb",
+              "eye_eggs-evRT-5QI.glb",
+              "rose_cocoon_rtp-iB7bbkoA.glb",
+              "bat_neck_beast_anim-R6w20S5x.glb",
+              "spider_lily_anim-BkNAKLC4.glb",
+              "jellyfish_stalk_anim-OiDBDTYf.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb",
+              "tsukimi_fish-D5dzy35O.glb"
+            ]
+          },
+          "checks": [
+            {
+              "width": 1280,
+              "problems": [],
+              "metersBottom": 264
+            }
+          ],
+          "errors": []
+        }
+      ],
+      "measurements": [
+        {
+          "mobile": true,
+          "avatars": [
+            2882.2000000178814,
+            3843.9000000059605
+          ],
+          "prologue": [
+            0,
+            0
+          ],
+          "loads": {
+            "ms": 3473.899999976158,
+            "bytes": 74237153,
+            "glbBytes": 35188104,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "kiichigo_drone-DvufnN6W.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "footprint_anim-BIC1dNfr.glb",
+              "crier_anim-lfLnW42k.glb",
+              "swarmbird_anim-Ct0ldvUH.glb",
+              "splitshell_anim-DhvFGbYC.glb",
+              "hand_anim-CI3yRVcR.glb",
+              "rootsucker_anim-CAy0_P9-.glb",
+              "lotus_core_anim-DrmueW3K.glb",
+              "lotus_petal_anim-Dnbbiwo1.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "bat_rat_anim-damj466s.glb",
+              "armored_beetle_anim-BLXTPCZx.glb",
+              "tadpole_anim-BvLNfCeD.glb",
+              "dragonfly_nymph_anim-DFHTaUhs.glb",
+              "eye_eggs-evRT-5QI.glb",
+              "rose_cocoon_rtp-iB7bbkoA.glb",
+              "bat_neck_beast_anim-R6w20S5x.glb",
+              "spider_lily_anim-BkNAKLC4.glb",
+              "jellyfish_stalk_anim-OiDBDTYf.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb",
+              "tsukimi_fish-D5dzy35O.glb"
+            ]
+          },
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            2733.199999988079,
+            3761.5999999940395
+          ],
+          "prologue": [
+            0,
+            0
+          ],
+          "loads": {
+            "ms": 3892.5999999940395,
+            "bytes": 74237153,
+            "glbBytes": 35188104,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "kiichigo_drone-DvufnN6W.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "footprint_anim-BIC1dNfr.glb",
+              "crier_anim-lfLnW42k.glb",
+              "swarmbird_anim-Ct0ldvUH.glb",
+              "splitshell_anim-DhvFGbYC.glb",
+              "hand_anim-CI3yRVcR.glb",
+              "rootsucker_anim-CAy0_P9-.glb",
+              "lotus_core_anim-DrmueW3K.glb",
+              "lotus_petal_anim-Dnbbiwo1.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "bat_rat_anim-damj466s.glb",
+              "armored_beetle_anim-BLXTPCZx.glb",
+              "tadpole_anim-BvLNfCeD.glb",
+              "dragonfly_nymph_anim-DFHTaUhs.glb",
+              "eye_eggs-evRT-5QI.glb",
+              "rose_cocoon_rtp-iB7bbkoA.glb",
+              "bat_neck_beast_anim-R6w20S5x.glb",
+              "spider_lily_anim-BkNAKLC4.glb",
+              "jellyfish_stalk_anim-OiDBDTYf.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb",
+              "tsukimi_fish-D5dzy35O.glb"
+            ]
+          },
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            3043.5,
+            4141
+          ],
+          "prologue": [
+            0,
+            0
+          ],
+          "loads": {
+            "ms": 3761.9000000059605,
+            "bytes": 74237153,
+            "glbBytes": 35188104,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "kiichigo_drone-DvufnN6W.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "footprint_anim-BIC1dNfr.glb",
+              "crier_anim-lfLnW42k.glb",
+              "swarmbird_anim-Ct0ldvUH.glb",
+              "splitshell_anim-DhvFGbYC.glb",
+              "hand_anim-CI3yRVcR.glb",
+              "rootsucker_anim-CAy0_P9-.glb",
+              "lotus_core_anim-DrmueW3K.glb",
+              "lotus_petal_anim-Dnbbiwo1.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "bat_rat_anim-damj466s.glb",
+              "armored_beetle_anim-BLXTPCZx.glb",
+              "tadpole_anim-BvLNfCeD.glb",
+              "dragonfly_nymph_anim-DFHTaUhs.glb",
+              "eye_eggs-evRT-5QI.glb",
+              "rose_cocoon_rtp-iB7bbkoA.glb",
+              "bat_neck_beast_anim-R6w20S5x.glb",
+              "spider_lily_anim-BkNAKLC4.glb",
+              "jellyfish_stalk_anim-OiDBDTYf.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb",
+              "tsukimi_fish-D5dzy35O.glb"
+            ]
+          },
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            2810.2999999821186,
+            3939.7999999821186
+          ],
+          "prologue": [
+            0,
+            0
+          ],
+          "loads": {
+            "ms": 3844.2000000178814,
+            "bytes": 74237153,
+            "glbBytes": 35188104,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "kiichigo_drone-DvufnN6W.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "footprint_anim-BIC1dNfr.glb",
+              "crier_anim-lfLnW42k.glb",
+              "swarmbird_anim-Ct0ldvUH.glb",
+              "splitshell_anim-DhvFGbYC.glb",
+              "hand_anim-CI3yRVcR.glb",
+              "rootsucker_anim-CAy0_P9-.glb",
+              "lotus_core_anim-DrmueW3K.glb",
+              "lotus_petal_anim-Dnbbiwo1.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "bat_rat_anim-damj466s.glb",
+              "armored_beetle_anim-BLXTPCZx.glb",
+              "tadpole_anim-BvLNfCeD.glb",
+              "dragonfly_nymph_anim-DFHTaUhs.glb",
+              "eye_eggs-evRT-5QI.glb",
+              "rose_cocoon_rtp-iB7bbkoA.glb",
+              "bat_neck_beast_anim-R6w20S5x.glb",
+              "spider_lily_anim-BkNAKLC4.glb",
+              "jellyfish_stalk_anim-OiDBDTYf.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb",
+              "tsukimi_fish-D5dzy35O.glb"
+            ]
+          },
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            3756.9000000059605,
+            4837.5
+          ],
+          "prologue": [
+            2179.5,
+            3260.0999999940395
+          ],
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            3937.300000011921,
+            5039.4000000059605
+          ],
+          "prologue": [
+            2336,
+            3438.0999999940395
+          ],
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            3921.4000000059605,
+            4997.9000000059605
+          ],
+          "prologue": [
+            2184.0999999940395,
+            3260.5999999940395
+          ],
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            3795.7000000178814,
+            4857.4000000059605
+          ],
+          "prologue": [
+            2349.5,
+            3411.199999988079
+          ],
+          "errors": []
+        }
+      ]
+    },
+    "final": {
+      "screens": [
+        {
+          "mobile": true,
+          "avatars": [
+            2760.300000011921,
+            3806.5
+          ],
+          "prologue": [
+            0,
+            0
+          ],
+          "loads": {
+            "ms": 3589.9000000059605,
+            "bytes": 59372634,
+            "glbBytes": 20323324,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb"
+            ]
+          },
+          "checks": [
+            {
+              "width": 390,
+              "problems": [],
+              "metersBottom": 123
+            },
+            {
+              "width": 800,
+              "problems": [],
+              "metersBottom": 61
+            },
+            {
+              "width": 844,
+              "problems": [],
+              "metersBottom": 61
+            }
+          ],
+          "errors": []
+        },
+        {
+          "mobile": false,
+          "avatars": [
+            457.59999999403954,
+            685.2999999821186
+          ],
+          "prologue": [
+            0,
+            0
+          ],
+          "loads": {
+            "ms": 3250,
+            "bytes": 59372634,
+            "glbBytes": 20323324,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb"
+            ]
+          },
+          "checks": [
+            {
+              "width": 1280,
+              "problems": [],
+              "metersBottom": 264
+            }
+          ],
+          "errors": []
+        }
+      ],
+      "measurements": [
+        {
+          "mobile": true,
+          "avatars": [
+            2552.4000000059605,
+            3457
+          ],
+          "prologue": [
+            0,
+            0
+          ],
+          "loads": {
+            "ms": 3077.5,
+            "bytes": 59372634,
+            "glbBytes": 20323324,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb"
+            ]
+          },
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            2635,
+            3547.100000023842
+          ],
+          "prologue": [
+            0,
+            0
+          ],
+          "loads": {
+            "ms": 3109.9000000059605,
+            "bytes": 59372634,
+            "glbBytes": 20323324,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb"
+            ]
+          },
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            2650.2999999821186,
+            3597.5999999940395
+          ],
+          "prologue": [
+            0,
+            0
+          ],
+          "loads": {
+            "ms": 3643.2000000178814,
+            "bytes": 59372634,
+            "glbBytes": 20323324,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb"
+            ]
+          },
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            2707.5,
+            3756.0999999940395
+          ],
+          "prologue": [
+            0,
+            0
+          ],
+          "loads": {
+            "ms": 3417.0999999940395,
+            "bytes": 59372634,
+            "glbBytes": 20323324,
+            "glb": [
+              "darkseed-37INBxTe.glb",
+              "motheregg_rtp-Dl9SGXB4.glb",
+              "drone3dmodel-BvGM4bny.glb",
+              "tsukimi_drone-eEDRq5A2.glb",
+              "ene_001_anim-B9cn8xNz.glb",
+              "bombarding_001_anim-CGZamlrd.glb",
+              "Spawning_001_anim-CHwj8pN5.glb",
+              "defense_001_anim-Db4gbz0D.glb",
+              "ivory_dragonfly_anim-Ca6P5pW0.glb",
+              "pickup_hp-6fpyDC3U.glb",
+              "pickup_mp-EObTHREO.glb",
+              "pickup_burst-2BKItYJ_.glb",
+              "pickup_magnet-fd18E5U3.glb",
+              "pickup_shield-D3kM0yBA.glb",
+              "pickup_speed-BKKeoW7M.glb",
+              "obj_001_rtp-f4tQvNIN.glb",
+              "obj_002_rtp-DTRspS_N.glb",
+              "obj_003_rtp-DBm_Uk8f.glb",
+              "obj_004_rtp-DDNWYR3n.glb",
+              "obj_006_rtp-DXppOS1P.glb",
+              "obj_007_rtp-DWqkZcwb.glb",
+              "obj_008_rtp-POTtrcJn.glb",
+              "chapter1_pump-B0rN3rgD.glb",
+              "tsukimi_v2_mix3-BHM5j_pe.glb",
+              "tsukimi_bird-DOm8KLBa.glb"
+            ]
+          },
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            3606.9000000059605,
+            4692.0999999940395
+          ],
+          "prologue": [
+            2102.600000023842,
+            3187.800000011921
+          ],
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            3712.300000011921,
+            4789.800000011921
+          ],
+          "prologue": [
+            1992.699999988079,
+            3070.199999988079
+          ],
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            3744.5,
+            4788.799999982119
+          ],
+          "prologue": [
+            1976.5,
+            3020.7999999821186
+          ],
+          "errors": []
+        },
+        {
+          "mobile": true,
+          "avatars": [
+            4217.299999982119,
+            5365.0999999940395
+          ],
+          "prologue": [
+            2152.9000000059605,
+            3300.7000000178814
+          ],
+          "errors": []
+        }
+      ]
+    }
+  },
+  "story": {
+    "runs": [
+      {
+        "chapter": 1,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [],
+        "models": [
+          "darkseedEgg",
+          "drone",
+          "chaserEnemy",
+          "motherEgg",
+          "spawnerEnemy",
+          "sniperEnemy",
+          "guardianEnemy",
+          "shooterEnemy"
+        ],
+        "hp": 170,
+        "power": 12,
+        "idle": false,
+        "victory": true,
+        "endedAt": 199.8,
+        "damageTaken": 46,
+        "outcome": "ポンプは動いている。六人全員が避難所へ。\n東の温室は失われたが、ハスノ区の水は守られた。",
+        "picks": [
+          "発射弾数",
+          "給水の列"
+        ]
+      },
+      {
+        "chapter": 2,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          }
+        ],
+        "models": [
+          "shooterEnemy",
+          "darkseedEgg",
+          "footprintTripo",
+          "swarmbirdTripo",
+          "drone",
+          "chaserEnemy",
+          "motherEgg",
+          "spawnerEnemy",
+          "guardianEnemy",
+          "sniperEnemy",
+          "pursuerBody"
+        ],
+        "hp": 210,
+        "power": 12,
+        "idle": true,
+        "victory": false,
+        "endedAt": 110.3,
+        "damageTaken": 229,
+        "outcome": "HPが尽きました"
+      },
+      {
+        "chapter": 2,
+        "hero": "akame",
+        "seed": 2,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          }
+        ],
+        "models": [
+          "darkseedEgg",
+          "footprintTripo",
+          "drone",
+          "chaserEnemy",
+          "swarmbirdTripo",
+          "motherEgg",
+          "guardianEnemy",
+          "spawnerEnemy",
+          "sniperEnemy",
+          "pursuerBody",
+          "shooterEnemy"
+        ],
+        "hp": 210,
+        "power": 12,
+        "idle": false,
+        "victory": true,
+        "endedAt": 213.2,
+        "damageTaken": 157,
+        "outcome": "シラユリ観測所の記録を回収した。\n卵は、白蓮保管庫から水路をさかのぼっていた。",
+        "picks": [
+          "攻撃力",
+          "研いだ種"
+        ]
+      },
+      {
+        "chapter": 3,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          },
+          {
+            "chapter": 2,
+            "upgradeId": "damage",
+            "rewardId": "sharpSeeds"
+          }
+        ],
+        "models": [
+          "darkseedEgg",
+          "footprintTripo",
+          "splitshellTripo",
+          "aquaticEgg",
+          "swarmbirdTripo",
+          "drone",
+          "chaserEnemy",
+          "spawnerEnemy",
+          "motherEgg",
+          "guardianEnemy",
+          "sniperEnemy",
+          "dragonflyEnemy",
+          "frogEnemy",
+          "tadpoleEnemy",
+          "shooterEnemy",
+          "larvaEnemy",
+          "floodgateMotherBody"
+        ],
+        "hp": 210,
+        "power": 17.25,
+        "idle": false,
+        "victory": true,
+        "endedAt": 197.5,
+        "damageTaken": 86,
+        "outcome": "水門の母卵は沈んだ。\n白蓮保管庫の扉が開き、卵の出どころが明らかになった。",
+        "picks": [
+          "発射弾数",
+          "水面を割る"
+        ]
+      },
+      {
+        "chapter": 4,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          },
+          {
+            "chapter": 2,
+            "upgradeId": "damage",
+            "rewardId": "sharpSeeds"
+          },
+          {
+            "chapter": 3,
+            "upgradeId": "seeds",
+            "rewardId": "breakSurface"
+          }
+        ],
+        "models": [
+          "darkseedEgg",
+          "splitshellTripo",
+          "crierTripo",
+          "footprintTripo",
+          "drone",
+          "swarmbirdTripo",
+          "chaserEnemy",
+          "handTripo",
+          "motherEgg",
+          "spawnerEnemy",
+          "guardianEnemy",
+          "sniperEnemy",
+          "shooterEnemy",
+          "swarmMotherBody"
+        ],
+        "hp": 210,
+        "power": 17.25,
+        "idle": false,
+        "victory": true,
+        "endedAt": 202.4,
+        "damageTaken": 210,
+        "outcome": "避難所に、卵は一つも届かなかった。\n四つの区は、孵化の夜まで水を止めると決めた。",
+        "picks": [
+          "発射弾数",
+          "芽吹く種"
+        ]
+      },
+      {
+        "chapter": 5,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          },
+          {
+            "chapter": 2,
+            "upgradeId": "damage",
+            "rewardId": "sharpSeeds"
+          },
+          {
+            "chapter": 3,
+            "upgradeId": "seeds",
+            "rewardId": "breakSurface"
+          },
+          {
+            "chapter": 4,
+            "upgradeId": "seeds",
+            "rewardId": "buddingSeed"
+          }
+        ],
+        "models": [
+          "guardianEnemy",
+          "shooterEnemy",
+          "aquaticEgg",
+          "darkseedEgg",
+          "footprintTripo",
+          "crierTripo",
+          "splitshellTripo",
+          "rootsuckerTripo",
+          "swarmbirdTripo",
+          "handTripo",
+          "dragonflyEnemy",
+          "sniperEnemy",
+          "drone",
+          "chaserEnemy",
+          "motherEgg",
+          "spawnerEnemy",
+          "frogEnemy",
+          "tadpoleEnemy",
+          "larvaEnemy",
+          "thirstMotherBody"
+        ],
+        "hp": 210,
+        "power": 17.25,
+        "idle": false,
+        "victory": true,
+        "endedAt": 208.7,
+        "damageTaken": 113,
+        "outcome": "旧貯水池の水を、歩いて持ち帰った。\nニレの葉が、もう一度開いた。",
+        "picks": [
+          "貫通 ×2",
+          "運ばれた水"
+        ]
+      },
+      {
+        "chapter": 6,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          },
+          {
+            "chapter": 2,
+            "upgradeId": "damage",
+            "rewardId": "sharpSeeds"
+          },
+          {
+            "chapter": 3,
+            "upgradeId": "seeds",
+            "rewardId": "breakSurface"
+          },
+          {
+            "chapter": 4,
+            "upgradeId": "seeds",
+            "rewardId": "buddingSeed"
+          },
+          {
+            "chapter": 5,
+            "upgradeId": "pierce",
+            "rewardId": "carriedWater"
+          }
+        ],
+        "models": [
+          "darkseedEgg",
+          "motherEgg",
+          "drone",
+          "chaserEnemy",
+          "splitshellTripo",
+          "swarmbirdTripo",
+          "spawnerEnemy",
+          "footprintTripo",
+          "rootsuckerTripo",
+          "crierTripo",
+          "handTripo",
+          "guardianEnemy",
+          "lotusCoreTripo",
+          "aquaticEgg",
+          "lotusPetalTripo",
+          "dragonflyEnemy",
+          "sniperEnemy",
+          "frogEnemy",
+          "tadpoleEnemy",
+          "shooterEnemy",
+          "larvaEnemy"
+        ],
+        "hp": 210,
+        "power": 17.25,
+        "idle": false,
+        "victory": true,
+        "endedAt": 210.2,
+        "damageTaken": 23,
+        "outcome": "白蓮は咲かなかった。\n一斉孵化の朝は来ず、三人は戸口の内側で眠った。"
+      }
+    ],
+    "errors": [],
+    "resume": "つづきから（第2章）",
+    "continueAfterEnding": false
+  },
+  "finalStory": {
+    "runs": [
+      {
+        "chapter": 1,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [],
+        "models": [
+          "darkseedEgg",
+          "drone",
+          "chaserEnemy",
+          "spawnerEnemy",
+          "guardianEnemy",
+          "motherEgg",
+          "sniperEnemy",
+          "shooterEnemy"
+        ],
+        "hp": 170,
+        "power": 12,
+        "idle": false,
+        "victory": true,
+        "endedAt": 199.8,
+        "damageTaken": 46,
+        "outcome": "ポンプは動いている。六人全員が避難所へ。\n東の温室は失われたが、ハスノ区の水は守られた。",
+        "picks": [
+          "発射弾数",
+          "給水の列"
+        ]
+      },
+      {
+        "chapter": 2,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          }
+        ],
+        "models": [
+          "darkseedEgg",
+          "motherEgg",
+          "drone",
+          "chaserEnemy",
+          "spawnerEnemy",
+          "footprintTripo",
+          "swarmbirdTripo",
+          "guardianEnemy",
+          "sniperEnemy",
+          "pursuerBody",
+          "shooterEnemy"
+        ],
+        "hp": 210,
+        "power": 12,
+        "idle": true,
+        "victory": false,
+        "endedAt": 110.3,
+        "damageTaken": 229,
+        "outcome": "HPが尽きました"
+      },
+      {
+        "chapter": 2,
+        "hero": "akame",
+        "seed": 2,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          }
+        ],
+        "models": [
+          "darkseedEgg",
+          "footprintTripo",
+          "swarmbirdTripo",
+          "drone",
+          "chaserEnemy",
+          "motherEgg",
+          "guardianEnemy",
+          "sniperEnemy",
+          "spawnerEnemy",
+          "pursuerBody",
+          "shooterEnemy"
+        ],
+        "hp": 210,
+        "power": 12,
+        "idle": false,
+        "victory": true,
+        "endedAt": 213.2,
+        "damageTaken": 157,
+        "outcome": "シラユリ観測所の記録を回収した。\n卵は、白蓮保管庫から水路をさかのぼっていた。",
+        "picks": [
+          "攻撃力",
+          "研いだ種"
+        ]
+      },
+      {
+        "chapter": 3,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          },
+          {
+            "chapter": 2,
+            "upgradeId": "damage",
+            "rewardId": "sharpSeeds"
+          }
+        ],
+        "models": [
+          "darkseedEgg",
+          "motherEgg",
+          "drone",
+          "aquaticEgg",
+          "footprintTripo",
+          "splitshellTripo",
+          "swarmbirdTripo",
+          "dragonflyEnemy",
+          "chaserEnemy",
+          "guardianEnemy",
+          "spawnerEnemy",
+          "sniperEnemy",
+          "frogEnemy",
+          "tadpoleEnemy",
+          "floodgateMotherBody",
+          "larvaEnemy",
+          "shooterEnemy"
+        ],
+        "hp": 210,
+        "power": 17.25,
+        "idle": false,
+        "victory": true,
+        "endedAt": 197.5,
+        "damageTaken": 86,
+        "outcome": "水門の母卵は沈んだ。\n白蓮保管庫の扉が開き、卵の出どころが明らかになった。",
+        "picks": [
+          "発射弾数",
+          "水面を割る"
+        ]
+      },
+      {
+        "chapter": 4,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          },
+          {
+            "chapter": 2,
+            "upgradeId": "damage",
+            "rewardId": "sharpSeeds"
+          },
+          {
+            "chapter": 3,
+            "upgradeId": "seeds",
+            "rewardId": "breakSurface"
+          }
+        ],
+        "models": [
+          "darkseedEgg",
+          "crierTripo",
+          "footprintTripo",
+          "splitshellTripo",
+          "swarmbirdTripo",
+          "handTripo",
+          "drone",
+          "chaserEnemy",
+          "spawnerEnemy",
+          "guardianEnemy",
+          "sniperEnemy",
+          "motherEgg",
+          "swarmMotherBody",
+          "shooterEnemy"
+        ],
+        "hp": 210,
+        "power": 17.25,
+        "idle": false,
+        "victory": true,
+        "endedAt": 202.4,
+        "damageTaken": 210,
+        "outcome": "避難所に、卵は一つも届かなかった。\n四つの区は、孵化の夜まで水を止めると決めた。",
+        "picks": [
+          "発射弾数",
+          "芽吹く種"
+        ]
+      },
+      {
+        "chapter": 5,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          },
+          {
+            "chapter": 2,
+            "upgradeId": "damage",
+            "rewardId": "sharpSeeds"
+          },
+          {
+            "chapter": 3,
+            "upgradeId": "seeds",
+            "rewardId": "breakSurface"
+          },
+          {
+            "chapter": 4,
+            "upgradeId": "seeds",
+            "rewardId": "buddingSeed"
+          }
+        ],
+        "models": [
+          "darkseedEgg",
+          "aquaticEgg",
+          "footprintTripo",
+          "drone",
+          "crierTripo",
+          "splitshellTripo",
+          "motherEgg",
+          "swarmbirdTripo",
+          "rootsuckerTripo",
+          "chaserEnemy",
+          "handTripo",
+          "guardianEnemy",
+          "dragonflyEnemy",
+          "spawnerEnemy",
+          "sniperEnemy",
+          "frogEnemy",
+          "tadpoleEnemy",
+          "larvaEnemy",
+          "thirstMotherBody",
+          "shooterEnemy"
+        ],
+        "hp": 210,
+        "power": 17.25,
+        "idle": false,
+        "victory": true,
+        "endedAt": 208.7,
+        "damageTaken": 113,
+        "outcome": "旧貯水池の水を、歩いて持ち帰った。\nニレの葉が、もう一度開いた。",
+        "picks": [
+          "貫通 ×2",
+          "運ばれた水"
+        ]
+      },
+      {
+        "chapter": 6,
+        "hero": "akame",
+        "seed": 1,
+        "carried": [
+          {
+            "chapter": 1,
+            "upgradeId": "seeds",
+            "rewardId": "waterLine"
+          },
+          {
+            "chapter": 2,
+            "upgradeId": "damage",
+            "rewardId": "sharpSeeds"
+          },
+          {
+            "chapter": 3,
+            "upgradeId": "seeds",
+            "rewardId": "breakSurface"
+          },
+          {
+            "chapter": 4,
+            "upgradeId": "seeds",
+            "rewardId": "buddingSeed"
+          },
+          {
+            "chapter": 5,
+            "upgradeId": "pierce",
+            "rewardId": "carriedWater"
+          }
+        ],
+        "models": [
+          "aquaticEgg",
+          "footprintTripo",
+          "darkseedEgg",
+          "crierTripo",
+          "splitshellTripo",
+          "lotusPetalTripo",
+          "rootsuckerTripo",
+          "swarmbirdTripo",
+          "lotusCoreTripo",
+          "handTripo",
+          "drone",
+          "dragonflyEnemy",
+          "chaserEnemy",
+          "motherEgg",
+          "guardianEnemy",
+          "sniperEnemy",
+          "spawnerEnemy",
+          "frogEnemy",
+          "tadpoleEnemy",
+          "larvaEnemy",
+          "shooterEnemy"
+        ],
+        "hp": 210,
+        "power": 17.25,
+        "idle": false,
+        "victory": true,
+        "endedAt": 210.2,
+        "damageTaken": 23,
+        "outcome": "白蓮は咲かなかった。\n一斉孵化の朝は来ず、三人は戸口の内側で眠った。"
+      }
+    ],
+    "errors": [],
+    "resume": "つづきから（第2章）",
+    "continueAfterEnding": false
+  },
+  "touch": {
+    "browser": "159.0.4402.78",
+    "errors": [],
+    "checks": [
+      {
+        "width": 390,
+        "height": 844,
+        "stick": "translate(34.7031px, 0.296875px)",
+        "pausedAt": "3:58",
+        "resumed": true
+      },
+      {
+        "width": 800,
+        "height": 360,
+        "stick": "translate(35px, 0px)",
+        "pausedAt": "3:56",
+        "resumed": true
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "stick": "translate(35px, 0px)",
+        "pausedAt": "3:55",
+        "resumed": true
+      }
+    ],
+    "resume": "つづきから（第2章）",
+    "hp": "160 / 160",
+    "rigFiles": [
+      "tsukimi-DzKnPPPK.png",
+      "akame-p8mCXL1k.png",
+      "kiichigo-CgOL9R5w.png"
+    ],
+    "fallback": true,
+    "keyboard": true
+  }
+}

@@ -1,5 +1,6 @@
 // 章ごとの戦闘マップと、章をまたぐ進行の保存。
 // ゲームは結果画面からページを再読み込みして作り直すため、次に始める章は sessionStorage で受け渡す。
+import { UpgradePool, getChapterReward } from './config.js';
 
 // 既存の草原・水没マップを使い回し、光の色と明るさで時間帯と場所を変える。
 // damageTakenScale: その章だけプレイヤーが受けるダメージに掛ける倍率（省略で 1）。
@@ -50,10 +51,12 @@ export function isFinalChapter(stageId) {
 
 const SOLDIERS = ['tsukimi', 'akame', 'kiichigo'];
 const PROGRESS_KEY = 'searchSurvive.campaign';
+const LEGACY_CARRY_KEY = 'searchSurvive.carryOver';
 const LAUNCH_KEY = 'searchSurvive.launch';
 
 function validEntry(value) {
   if (!value || !SOLDIERS.includes(value.characterId)) return null;
+  if (!['number', 'string'].includes(typeof value.chapter)) return null;
   const chapter = Number(value.chapter);
   if (!STAGES[chapter]) return null;
   return { chapter, characterId: value.characterId };
@@ -62,7 +65,7 @@ function validEntry(value) {
 function read(storage, key) {
   try {
     const raw = storage?.getItem(key);
-    return raw ? validEntry(JSON.parse(raw)) : null;
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
@@ -70,10 +73,13 @@ function read(storage, key) {
 
 function write(storage, key, value) {
   try {
-    if (value) storage?.setItem(key, JSON.stringify(value));
-    else storage?.removeItem(key);
+    if (!storage) return false;
+    if (value) storage.setItem(key, JSON.stringify(value));
+    else storage.removeItem(key);
+    return true;
   } catch {
     // 保存できない環境でも、今回のプレイは続けられる。
+    return false;
   }
 }
 
@@ -82,15 +88,22 @@ const sessionStore = () => { try { return window.sessionStorage; } catch { retur
 
 // 「つづきから」で始める章。クリア済みの場合は null。
 export function loadProgress(storage = localStore()) {
-  return read(storage, PROGRESS_KEY);
+  return validEntry(read(storage, PROGRESS_KEY));
 }
 
-export function saveProgress(chapter, characterId, storage = localStore()) {
-  write(storage, PROGRESS_KEY, validEntry({ chapter, characterId }));
+// 勝利時にだけ次の章と今回持ち込んだ強化をまとめて保存する。選択前の章に前の周回の報酬を残さない。
+export function saveProgress(chapter, characterId, storage = localStore(), carried) {
+  const progress = validEntry({ chapter, characterId });
+  if (!progress) return false;
+  const entries = {};
+  for (const entry of carried ?? startCarryOver(chapter - 1, characterId, storage)) {
+    if (entry.chapter < progress.chapter - 1) entries[entry.chapter] = cleanEntry(entry.chapter, entry);
+  }
+  return write(storage, PROGRESS_KEY, { ...progress, entries });
 }
 
 export function clearProgress(storage = localStore()) {
-  write(storage, PROGRESS_KEY, null);
+  if (write(storage, PROGRESS_KEY, null)) write(storage, LEGACY_CARRY_KEY, null);
 }
 
 // 再読み込み直後に、タイトルを飛ばして始める章。
@@ -101,73 +114,50 @@ export function requestLaunch(chapter, characterId, storage = sessionStore(), { 
 }
 
 export function takeLaunchRequest(storage = sessionStore()) {
-  const launch = read(storage, LAUNCH_KEY);
-  let retry = false;
-  try {
-    retry = JSON.parse(storage?.getItem(LAUNCH_KEY) ?? 'null')?.retry === true;
-  } catch {
-    retry = false;
-  }
+  const raw = read(storage, LAUNCH_KEY);
+  const launch = validEntry(raw);
   write(storage, LAUNCH_KEY, null);
-  return launch && retry ? { ...launch, retry } : launch;
+  return launch && raw.retry === true ? { ...launch, retry: true } : launch;
 }
 
-// 章をクリアしたときに選んだ引き継ぎ強化。{ characterId, entries: { [クリアした章]: { upgradeId, rewardId } } }
-const CARRY_KEY = 'searchSurvive.carryOver';
-
-function readCarry(storage) {
-  try {
-    const raw = storage?.getItem(CARRY_KEY);
-    const value = raw ? JSON.parse(raw) : null;
-    if (!value || !SOLDIERS.includes(value.characterId) || typeof value.entries !== 'object' || !value.entries) return null;
-    return value;
-  } catch {
-    return null;
-  }
-}
-
-function writeCarry(storage, value) {
-  try {
-    if (value && Object.keys(value.entries).length) storage?.setItem(CARRY_KEY, JSON.stringify(value));
-    else storage?.removeItem(CARRY_KEY);
-  } catch {
-    // 保存できなくても、今回のプレイは続けられる。
-  }
-}
-
-function cleanEntry(entry) {
+function cleanEntry(chapter, entry) {
   const result = {};
-  if (typeof entry?.upgradeId === 'string') result.upgradeId = entry.upgradeId;
-  if (typeof entry?.rewardId === 'string') result.rewardId = entry.rewardId;
+  if (UpgradePool.some(item => item.id === entry?.upgradeId)) result.upgradeId = entry.upgradeId;
+  if (getChapterReward(chapter, entry?.rewardId)) result.rewardId = entry.rewardId;
   return result;
 }
 
-// 章を始めるときに呼ぶ。それより前の章で選んだ分を章の順に返し、その章以降の分（やり直し前の選択）は消す。
-export function startCarryOver(chapter, characterId, storage = localStore()) {
-  const saved = readCarry(storage);
-  if (!saved || saved.characterId !== characterId) {
-    writeCarry(storage, null);
-    return [];
-  }
+// 旧形式は進行と強化が別キー。新形式では空の entries も確定済みなので旧データに戻らない。
+function readEntries(storage, progress, characterId) {
+  if (progress && validEntry(progress)?.characterId !== characterId) return {};
+  const saved = progress && Object.hasOwn(progress, 'entries') ? progress : read(storage, LEGACY_CARRY_KEY);
+  if (!saved || saved.characterId !== characterId || !saved.entries || typeof saved.entries !== 'object' || Array.isArray(saved.entries)) return {};
   const entries = {};
-  for (const [key, entry] of Object.entries(saved.entries)) {
-    if (Number(key) < chapter && STAGES[Number(key)]) entries[key] = cleanEntry(entry);
+  for (let chapter = 1; chapter < (progress?.chapter ?? FINAL_CHAPTER); chapter++) {
+    const entry = cleanEntry(chapter, saved.entries[chapter]);
+    if (Object.keys(entry).length) entries[chapter] = entry;
   }
-  writeCarry(storage, { characterId, entries });
-  return Object.keys(entries).map(Number).sort((a, b) => a - b).map(key => ({ chapter: key, ...entries[key] }));
-}
-
-// クリアした章の選択を保存する。upgradeId と rewardId は片方ずつ渡してよい。
-export function saveCarryOver(chapter, characterId, choice, storage = localStore()) {
-  if (!STAGES[chapter] || !SOLDIERS.includes(characterId)) return;
-  const saved = readCarry(storage);
-  const entries = saved?.characterId === characterId ? { ...saved.entries } : {};
-  for (const key of Object.keys(entries)) if (Number(key) > chapter) delete entries[key];
-  entries[chapter] = { ...cleanEntry(entries[chapter]), ...cleanEntry(choice) };
-  writeCarry(storage, { characterId, entries });
+  return entries;
 }
 
 export function loadCarryOver(characterId, storage = localStore()) {
-  const saved = readCarry(storage);
-  return saved?.characterId === characterId ? saved.entries : {};
+  return readEntries(storage, read(storage, PROGRESS_KEY), characterId);
+}
+
+// 出撃・再挑戦は読み取りだけ。やり直す章以降の選択は適用せず、勝つまで元の続きは残す。
+export function startCarryOver(chapter, characterId, storage = localStore()) {
+  if (!validEntry({ chapter, characterId })) return [];
+  return Object.entries(loadCarryOver(characterId, storage))
+    .filter(([key]) => Number(key) < chapter)
+    .map(([key, entry]) => ({ chapter: Number(key), ...entry }));
+}
+
+// 結果画面では片方ずつ選べる。保存に失敗した場合も別の章・兵士の続きに混ぜない。
+export function saveCarryOver(chapter, characterId, choice, storage = localStore()) {
+  const saved = read(storage, PROGRESS_KEY);
+  const progress = validEntry(saved);
+  if (!progress || progress.characterId !== characterId || !STAGES[chapter] || chapter >= progress.chapter) return;
+  const entries = readEntries(storage, saved, characterId);
+  entries[chapter] = { ...entries[chapter], ...cleanEntry(chapter, choice) };
+  write(storage, PROGRESS_KEY, { ...progress, entries });
 }

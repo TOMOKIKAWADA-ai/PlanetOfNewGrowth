@@ -5,6 +5,7 @@
 //            立ち絵 normal.png の上 1024×1100 から作っているので、静止画の上の部分に重ねて表示する。
 // 読み込みに失敗したときは静止画のまま。
 import { Config } from './config.js';
+import { loadRig, RigPlayer } from './vendor/anime25d-player.js';
 
 const MESH_URLS = Object.freeze({
   tsukimi: new URL('../assets/avatars/tsukimi.mavatar', import.meta.url).href,
@@ -40,8 +41,6 @@ function defineMeshElement() {
   meshReady ??= import('./vendor/mesh-avatar-element.js').then(() => customElements.whenDefined('mesh-avatar'));
   return meshReady;
 }
-let rigModule = null;
-const loadRigModule = () => (rigModule ??= import('./vendor/anime25d-player.js'));
 
 export function avatarPortraitsEnabled() {
   if (!Config.story.avatarPortraits) return false;
@@ -109,8 +108,8 @@ class RigStoryAvatar {
     this.element.className = 'story-actor-avatar is-rig';
     this.element.setAttribute('aria-hidden', 'true');
     container.append(this.element);
-    loadRigModule()
-      .then(async ({ loadRig, RigPlayer }) => new RigPlayer(this.element, await loadRig(...RIG_URLS[characterId])))
+    loadRig(...RIG_URLS[characterId])
+      .then(rig => new RigPlayer(this.element, rig))
       .then(player => {
         this.player = player;
         container.classList.add('has-avatar', 'avatar-rig');

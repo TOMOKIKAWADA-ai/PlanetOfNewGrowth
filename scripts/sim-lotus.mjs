@@ -28,7 +28,7 @@ const patterns = [
   { name: '人間・その場で撃つ', form: 'human', starts: [4.5, 5, 6, 8], want: () => [0, 0] },
   { name: '人間・吸われたら外へ歩く', form: 'human', starts: [4.5, 5, 6], want: (t) => t > reaction ? [1, 0] : [0, 0] },
   { name: '人間・横に歩き続ける', form: 'human', starts: [4.5, 5, 6], want: () => [0, 1] },
-  { name: '鳥・核へ向かって飛ぶ', form: 'bird', starts: [6, 12, 20], facing: [-1, 0], want: () => [-1, 0] },
+  { name: '鳥・核へ向かって飛ぶ', form: 'bird', starts: [4.5, 5, 6, 12, 20], facing: [-1, 0], want: () => [-1, 0] },
   { name: '鳥・核へ向かう途中で外へ逃げる', form: 'bird', starts: [6, 12, 20], facing: [-1, 0], want: (t) => t > reaction ? [1, 0] : [-1, 0] },
   { name: '鳥・核の周りを回る', form: 'bird', starts: [6, 12, 20], facing: [0, 1], want: () => [0, 1] }
 ];

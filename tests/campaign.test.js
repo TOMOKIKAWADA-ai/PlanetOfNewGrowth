@@ -31,7 +31,7 @@ test('progress is saved, validated, and cleared', () => {
   saveProgress(3, 'akame', storage);
   assert.deepEqual(loadProgress(storage), { chapter: 3, characterId: 'akame' });
   saveProgress(9, 'akame', storage);
-  assert.equal(loadProgress(storage), null);
+  assert.deepEqual(loadProgress(storage), { chapter: 3, characterId: 'akame' });
   storage.setItem('searchSurvive.campaign', '{broken');
   assert.equal(loadProgress(storage), null);
   saveProgress(2, 'kiichigo', storage);
@@ -56,21 +56,90 @@ test('storage failures do not throw', () => {
   assert.equal(takeLaunchRequest(broken), null);
 });
 
-test('carry-over choices stack by chapter and drop on retry or character change', () => {
+const first = { upgradeId: 'damage', rewardId: 'pumpGuard' };
+const second = { upgradeId: 'seeds', rewardId: 'shirayuriRecord' };
+const both = [{ chapter: 1, ...first }, { chapter: 2, ...second }];
+
+function legacySave() {
   const storage = memoryStorage();
-  assert.deepEqual(startCarryOver(1, 'akame', storage), []);
-  saveCarryOver(1, 'akame', { upgradeId: 'damage' }, storage);
-  saveCarryOver(1, 'akame', { rewardId: 'pumpGuard' }, storage);
-  saveCarryOver(2, 'akame', { upgradeId: 'seeds', rewardId: 'shirayuriRecord' }, storage);
-  assert.deepEqual(startCarryOver(3, 'akame', storage), [
-    { chapter: 1, upgradeId: 'damage', rewardId: 'pumpGuard' },
-    { chapter: 2, upgradeId: 'seeds', rewardId: 'shirayuriRecord' }
-  ]);
-  // Retrying chapter 2 forgets what was chosen after clearing it.
-  assert.deepEqual(startCarryOver(2, 'akame', storage), [{ chapter: 1, upgradeId: 'damage', rewardId: 'pumpGuard' }]);
-  assert.deepEqual(loadCarryOver('akame', storage), { 1: { upgradeId: 'damage', rewardId: 'pumpGuard' } });
-  assert.deepEqual(startCarryOver(2, 'kiichigo', storage), []);
-  assert.deepEqual(loadCarryOver('akame', storage), {});
-  storage.setItem('searchSurvive.carryOver', '{broken');
+  storage.setItem('searchSurvive.campaign', JSON.stringify({ chapter: 3, characterId: 'tsukimi' }));
+  storage.setItem('searchSurvive.carryOver', JSON.stringify({ characterId: 'tsukimi', entries: { 1: first, 2: second } }));
+  return storage;
+}
+
+for (const hero of ['tsukimi', 'akame']) {
+  test(`starting and retrying a new game as ${hero} preserves the old save until victory`, () => {
+    const storage = legacySave();
+    const raw = storage.getItem('searchSurvive.carryOver');
+    assert.deepEqual(startCarryOver(1, hero, storage), []);
+    requestLaunch(1, hero, storage, { retry: true });
+    const retry = takeLaunchRequest(storage);
+    assert.equal(retry.retry, true);
+    assert.deepEqual(startCarryOver(retry.chapter, retry.characterId, storage), []);
+    assert.equal(storage.getItem('searchSurvive.carryOver'), raw);
+    assert.deepEqual(loadProgress(storage), { chapter: 3, characterId: 'tsukimi' });
+    assert.deepEqual(startCarryOver(3, 'tsukimi', storage), both);
+
+    saveProgress(2, hero, storage, []);
+    assert.deepEqual(loadProgress(storage), { chapter: 2, characterId: hero });
+    assert.deepEqual(startCarryOver(2, hero, storage), []);
+    saveCarryOver(1, hero, { rewardId: 'waterLine' }, storage);
+    assert.deepEqual(startCarryOver(2, hero, storage), [{ chapter: 1, rewardId: 'waterLine' }]);
+  });
+}
+
+test('continue, retry, replay and partial picks use only the current campaign', () => {
+  const storage = memoryStorage();
+  saveProgress(2, 'tsukimi', storage);
+  saveCarryOver(1, 'tsukimi', { upgradeId: 'damage' }, storage);
+  saveCarryOver(1, 'tsukimi', { rewardId: 'pumpGuard' }, storage);
+  saveProgress(3, 'tsukimi', storage);
+  saveCarryOver(2, 'tsukimi', second, storage);
+  const raw = storage.getItem('searchSurvive.campaign');
+  assert.deepEqual(startCarryOver(1, 'tsukimi', storage), []);
   assert.deepEqual(startCarryOver(3, 'akame', storage), []);
+  assert.deepEqual(startCarryOver(3, 'tsukimi', storage), both);
+  const replay = startCarryOver(2, 'tsukimi', storage);
+  assert.deepEqual(replay, [both[0]]);
+  assert.equal(storage.getItem('searchSurvive.campaign'), raw);
+  saveProgress(3, 'tsukimi', storage, replay);
+  saveCarryOver(2, 'tsukimi', { upgradeId: 'hp' }, storage);
+  saveCarryOver(2, 'akame', second, storage);
+  saveCarryOver(3, 'tsukimi', first, storage);
+  assert.deepEqual(loadCarryOver('tsukimi', storage), { 1: first, 2: { upgradeId: 'hp' } });
+});
+
+test('legacy choices migrate on victory, final clear removes both formats', () => {
+  const storage = legacySave();
+  saveProgress(4, 'tsukimi', storage);
+  storage.setItem('searchSurvive.carryOver', '{broken');
+  assert.deepEqual(startCarryOver(4, 'tsukimi', storage), both);
+  clearProgress(storage);
+  assert.equal(loadProgress(storage), null);
+  assert.equal(storage.getItem('searchSurvive.carryOver'), null);
+  assert.deepEqual(loadCarryOver('tsukimi', storage), {});
+});
+
+test('invalid entries cannot inject unknown upgrades, future rewards or another soldier', () => {
+  const storage = legacySave();
+  storage.setItem('searchSurvive.carryOver', '{broken');
+  assert.deepEqual(startCarryOver(3, 'tsukimi', storage), []);
+  assert.equal(loadProgress(storage).chapter, 3);
+  storage.setItem('searchSurvive.campaign', JSON.stringify({
+    chapter: '3', characterId: 'tsukimi',
+    entries: { 1: { upgradeId: 'constructor', rewardId: 'pumpGuard' }, 2: first, 3: second, foo: first }
+  }));
+  assert.deepEqual(startCarryOver(3, 'tsukimi', storage), [
+    { chapter: 1, rewardId: 'pumpGuard' }, { chapter: 2, upgradeId: 'damage' }
+  ]);
+  storage.setItem('searchSurvive.campaign', JSON.stringify({ chapter: 3, characterId: 'tsukimi', entries: [] }));
+  assert.deepEqual(startCarryOver(3, 'tsukimi', storage), []);
+});
+
+test('a failed replacement keeps both parts of the previous save', () => {
+  const storage = legacySave();
+  storage.setItem = () => { throw new Error('quota'); };
+  assert.equal(saveProgress(2, 'tsukimi', storage, []), false);
+  assert.deepEqual(loadProgress(storage), { chapter: 3, characterId: 'tsukimi' });
+  assert.deepEqual(startCarryOver(3, 'tsukimi', storage), both);
 });

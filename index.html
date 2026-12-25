@@ -3,7 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Search Survive Three</title>
+    <title>芽吹きの惑星 | Search Survive</title>
+    <link rel="preload" as="image" href="/assets/avatars/rig/tsukimi.png" />
+    <link rel="preload" as="image" href="/assets/avatars/rig/akame.png" />
+    <link rel="preload" as="image" href="/assets/avatars/rig/kiichigo.png" />
     <script>
       if (window.location.protocol === 'file:') {
         document.addEventListener('DOMContentLoaded', () => {
@@ -65,7 +68,7 @@
               <span class="character-copy">
                 <span class="character-tag">スピード型</span>
                 <span class="character-name">キイチゴ</span>
-                <span class="character-role">素早く動き、バースト技で連続斬撃</span>
+                <span class="character-role">素早く間合いを詰め、近距離で連続斬撃</span>
               </span>
             </button>
           </div>
@@ -187,7 +190,7 @@
         <section class="pause-panel" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
           <p class="pause-kicker">PAUSE / 操作ガイド</p>
           <h1 id="pauseTitle">一時停止</h1>
-          <p class="pause-lead">人間形態で戦い、鳥形態で卵を壊す。状況に合わせて切り替えよう。</p>
+          <p class="pause-lead">MPが5を超えると陸では鳥、水上では魚に変身。地面の衝撃波は鳥で、大波は魚でかわそう。</p>
           <p class="controller-lock-note">コントローラー接続中：キーボード操作は無効</p>
           <div class="pause-guide">
             <section class="pause-guide-card" aria-labelledby="pauseHumanTitle">
@@ -199,7 +202,8 @@
               <p>MPを消費して高速移動。卵や母卵に近づくと自動で急降下し、普通の卵を壊すとHPが回復します。</p>
             </section>
           </div>
-          <p class="pause-tip">鳥形態から戻ると短時間だけ守られます。MPが尽きる前に戻り、人間形態で回復しましょう。</p>
+          <p class="pause-tip">魚は水中の卵を食べてMPを回復。変身ボタンで人間に戻ると短時間だけ守られます。</p>
+          <p class="touch-guide">左のスティックで移動。右の「変身」で形態を切り替え、人間のときに「バースト」で必殺技を使います。</p>
           <div class="pause-controls" aria-label="操作方法">
             <div><strong>移動</strong><span>WASD・矢印キー / 左スティック・方向キー</span></div>
             <div><strong>変身・戻る</strong><span>Q / △</span></div>
@@ -207,7 +211,7 @@
             <div><strong>再開</strong><span>Esc / OPTIONS・○</span></div>
           </div>
           <button id="pauseResumeButton" class="pause-resume" type="button">ゲームに戻る</button>
-          <p class="pause-restart">最初からやり直す: R / CREATE</p>
+          <p class="pause-restart">タイトルへ戻る　R / CREATE</p>
         </section>
       </div>
     </div>

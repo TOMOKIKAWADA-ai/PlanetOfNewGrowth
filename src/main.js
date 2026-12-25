@@ -1,9 +1,11 @@
 import './styles.css';
+import { GAMEPLAY_MODELS, needsGameplayModel } from './gameplay-models.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CameraRig } from './camera-rig.js';
+import { FlightMarkers } from './flight-markers.js';
 import { getCharacterPortrait } from './character-portraits.js';
 import { StoryPlayer } from './story.js';
 import { battleTrackKey, MusicPlayer, storyTrackKey } from './music.js';
@@ -289,103 +291,6 @@ function pickupModelsEnabled() {
   if (fromUrl === '1') return true;
   return Config.pickups.models.enabled;
 }
-const GAMEPLAY_MODELS = {
-  darkseedEgg: {
-    url: new URL('../assets/eggs/darkseed.glb', import.meta.url).href,
-    height: 1.45,
-    centerXZ: true
-  },
-  motherEgg: {
-    url: new URL('../assets/mother/motheregg_rtp.glb', import.meta.url).href,
-    height: Config.visuals.motherEggModelHeight,
-    centerXZ: true
-  },
-  drone: {
-    url: new URL('../assets/drones/drone3dmodel.glb', import.meta.url).href,
-    height: Config.visuals.droneModelHeight,
-    centerXZ: true
-  },
-  tsukimiDrone: {
-    url: new URL('../assets/drones/tsukimi_drone.glb', import.meta.url).href,
-    height: Config.visuals.droneModelHeight,
-    centerXZ: true
-  },
-  kiichigoDrone: {
-    url: new URL('../assets/drones/kiichigo_drone.glb', import.meta.url).href,
-    height: Config.visuals.droneModelHeight,
-    centerXZ: true
-  },
-  xpCrystal: {
-    url: new URL('../assets/xp/blue_crystal.glb', import.meta.url).href,
-    height: 0.72,
-    centerXZ: true
-  },
-  chaserEnemy: {
-    url: new URL('../assets/enemies/ene_001_anim.glb', import.meta.url).href,
-    height: 1.78,
-    centerXZ: true,
-    forceOpaque: true
-  },
-  shooterEnemy: {
-    url: new URL('../assets/enemies/bombarding_001_anim.glb', import.meta.url).href,
-    height: 1.6,
-    centerXZ: true,
-    forceOpaque: true
-  },
-  spawnerEnemy: {
-    url: new URL('../assets/enemies/Spawning_001_anim.glb', import.meta.url).href,
-    height: 1.62,
-    centerXZ: true,
-    forceOpaque: true
-  },
-  guardianEnemy: {
-    url: new URL('../assets/enemies/defense_001_anim.glb', import.meta.url).href,
-    height: 2.0,
-    centerXZ: true,
-    forceOpaque: true
-  },
-  // Tripo の新種とボス（Config.visuals.tripoEnemyModels）。骨とモーションは scripts/blender/build_tripo_enemies.py
-  footprintTripo: tripoModel('footprint', 1.8),
-  crierTripo: tripoModel('crier', 1.75),
-  swarmbirdTripo: tripoModel('swarmbird', 0.75),
-  splitshellTripo: tripoModel('splitshell', 1.7),
-  handTripo: tripoModel('hand', 2.0),
-  rootsuckerTripo: tripoModel('rootsucker', 1.9),
-  lotusCoreTripo: tripoModel('lotus_core', 4.6),
-  lotusPetalTripo: tripoModel('lotus_petal', 5.6),
-  // 2026-10-26〜28 に Tripo で作った敵・水の生き物・ボスの体（docs/devlog/2026-10-26-enemy-3d.md ほか）。
-  // 骨とモーションは scripts/blender/build_<名前>_animations.py。消すと元の体（射撃敵の色違い・円錐・母卵）に戻る
-  sniperEnemy: tripoBody(new URL('../assets/enemies/ivory_dragonfly_anim.glb', import.meta.url).href, 2.05),
-  dragonflyEnemy: tripoBody(new URL('../assets/enemies/bat_rat_anim.glb', import.meta.url).href, 1.7),
-  frogEnemy: tripoBody(new URL('../assets/enemies/armored_beetle_anim.glb', import.meta.url).href, 2.0),
-  tadpoleEnemy: tripoBody(new URL('../assets/enemies/tadpole_anim.glb', import.meta.url).href, 1.0),
-  larvaEnemy: tripoBody(new URL('../assets/enemies/dragonfly_nymph_anim.glb', import.meta.url).href, 0.8),
-  aquaticEgg: tripoBody(new URL('../assets/eggs/eye_eggs.glb', import.meta.url).href, 1.8),
-  thirstMotherBody: tripoBody(new URL('../assets/mother/rose_cocoon_rtp.glb', import.meta.url).href, Config.visuals.motherEggModelHeight),
-  pursuerBody: tripoBody(new URL('../assets/mother/bat_neck_beast_anim.glb', import.meta.url).href, 6.4),
-  swarmMotherBody: tripoBody(new URL('../assets/mother/spider_lily_anim.glb', import.meta.url).href, 3.9),
-  floodgateMotherBody: tripoBody(new URL('../assets/mother/jellyfish_stalk_anim.glb', import.meta.url).href, 4.4)
-};
-
-function tripoBody(url, height) {
-  return {
-    url,
-    height,
-    centerXZ: true,
-    forceOpaque: true,
-    tripo: true
-  };
-}
-
-function tripoModel(name, height) {
-  return {
-    url: new URL(`../assets/enemies/tripo/${name}_anim.glb`, import.meta.url).href,
-    height,
-    centerXZ: true,
-    forceOpaque: true,
-    tripo: true
-  };
-}
 const BACKGROUND_OBJECTS = [
   { url: new URL('../assets/background/obj_001_rtp.glb', import.meta.url).href, height: 3.0, count: 1, minRadius: 28 },
   { url: new URL('../assets/background/obj_002_rtp.glb', import.meta.url).href, height: 3.2, count: 1, minRadius: 30 },
@@ -553,12 +458,14 @@ function handleGamepadMenu(input, container, onCancel = null, linearFallback = f
 }
 
 class Game {
-  constructor(characterId = 'tsukimi', stageId = 1) {
+  constructor(characterId = 'tsukimi', stageId = 1, mode = 'continue') {
     this.characterId = characterId;
     this.stage = getStage(stageId);
     this.stageId = this.stage.chapter;
+    this.carried = mode === 'new' ? [] : startCarryOver(this.stageId, characterId);
     this.isWaterStage = this.stage.terrain === 'water';
     this.canvas = document.getElementById('game');
+    this.markers = new FlightMarkers(this.canvas);
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       antialias: Config.performance.antialias,
@@ -1371,9 +1278,10 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
       const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
       const loader = new GLTFLoader();
       const entries = Object.entries(GAMEPLAY_MODELS)
+        .filter(([key]) => needsGameplayModel(key, this.stage, this.characterId))
         .filter(([key]) => !(key === 'xpCrystal' && Config.performance.usePrimitiveXp))
         .filter(([, entry]) => !entry.tripo || this.tripoEnemyModelsEnabled);
-      await Promise.all(entries.map(async ([key, entry]) => {
+      const pending = entries.map(async ([key, entry]) => {
         try {
           const gltf = await loader.loadAsync(entry.url);
           const template = gltf.scene;
@@ -1387,10 +1295,10 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
         } catch (error) {
           console.warn(`Failed to load gameplay model: ${key}`, error);
         }
-      }));
+      });
       if (pickupModelsEnabled() && !pickupModelsInstalled) {
         pickupModelsInstalled = true;
-        await Promise.all(Object.entries(PICKUP_MODELS).map(async ([type, url]) => {
+        pending.push(...Object.entries(PICKUP_MODELS).map(async ([type, url]) => {
           try {
             const gltf = await loader.loadAsync(url);
             let geometry = null;
@@ -1401,6 +1309,7 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
           }
         }));
       }
+      await Promise.all(pending);
     } catch (error) {
       console.warn('Failed to initialize gameplay model loader.', error);
     }
@@ -1889,6 +1798,7 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
 
   render() {
     this.renderer.render(this.scene, this.camera);
+    this.markers.draw(this);
   }
 
   handleGlobalInput() {
@@ -2004,15 +1914,17 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
     this.spawnBurstEffect(this.motherEgg?.position ?? position, 7, 0xff8b52);
     if (Config.audio.newSfx) this.playSfx('bossWarning', { volume: 0.9 });
     if (Config.audio.cueVoices) this.playVoice('bossAppear', { volume: 0.9 });
-    if (bossType.id === 'whiteLotusCore') this.showMessage(`白蓮の核が現れた。6枚の花弁が、これまでの新種を産む
-花弁を${Config.boss.whiteLotusCore.openAfterPetals}枚壊すと核が開く`, 3.8, MessagePriority.important);
-    else if (bossType.spawnCount > 1) this.showMessage(`\u7fa4\u308c\u306e\u6bcd\u304c\u73fe\u308c\u305f\u3002\u5149\u306e\u7cf8\u3067\u3064\u306a\u304c\u3063\u305f\u4e09\u3064\u5b50\n1\u4f53\u3060\u3051\u5012\u3057\u3066\u3082\u3001${Config.boss.swarmMother.reviveSeconds}\u79d2\u4ee5\u5185\u306b\u6b8b\u308a\u3092\u5012\u3055\u306a\u3044\u3068\u8d77\u304d\u4e0a\u304c\u308b`, 3.6, MessagePriority.important);
-    else this.showMessage('\u30dc\u30b9\u51fa\u73fe', undefined, MessagePriority.important);
+    this.showMessage(`${getBossName(this.stage)}が出現\n${bossType.guide}`, 3.8, MessagePriority.important);
   }
 
   spawnEnemyFromEgg(egg) {
-    if (!this.canSpawnEnemy()) return null;
+    egg.hatchBlocked = false;
+    if (!this.canSpawnEnemy()) {
+      egg.hatchBlocked = true;
+      return null;
+    }
     if (!takeRefillToken(this.refillLimiter, Config.map.refillLimit)) {
+      egg.hatchBlocked = true;
       this.refillStats.blocked += 1;
       return null;
     }
@@ -3681,7 +3593,7 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
       this.spawnMotherShockwave(core.position, egg.motherShockwaveRange, egg.motherShockwaveDamage, egg.motherShockwaveDuration);
       this.playSfx('motherRelease', { volume: 0.94, cooldown: 0.4 });
     } else if (event === 'inhaleWarning') {
-      this.showMessage('WARNING\n白蓮の核が息を吸う\n鳥形態だと引き寄せられる。人間形態で踏みとどまれ', cfg.inhaleWarning + 0.4, MessagePriority.warning);
+      this.showMessage('WARNING\n白蓮の核が息を吸う\n人間に戻り、核から離れよう', cfg.inhaleWarning + 0.4, MessagePriority.warning);
       this.spawnRingEffect(core.position, cfg.inhaleRadius * 0.5, 0xfff2f6, 0.5, cfg.inhaleWarning);
       this.playSfx('motherCharge', { volume: 0.8, cooldown: 0.4 });
     } else if (event === 'inhaleStart') {
@@ -4423,7 +4335,7 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
   applyCarryOver() {
     if (!Config.carryOver.enabled) return 0;
     let count = 0;
-    for (const entry of startCarryOver(this.stageId, this.characterId)) {
+    for (const entry of this.carried) {
       const upgrade = getUpgrade(entry.upgradeId);
       const reward = getChapterReward(entry.chapter, entry.rewardId);
       for (const item of [upgrade, reward]) {
@@ -4447,7 +4359,7 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
 
   chooseCarryOver(kind, id) {
     this.carryChoice = { ...this.carryChoice, [kind === 'upgrade' ? 'upgradeId' : 'rewardId']: id };
-    saveCarryOver(this.stageId, this.characterId, this.carryChoice);
+    if (this.progressSaved) saveCarryOver(this.stageId, this.characterId, this.carryChoice);
   }
 
   startPlayerDeath(duration) {
@@ -4476,7 +4388,7 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
     this.settleCamera();
     if (victory) {
       if (isFinalChapter(this.stageId)) clearProgress();
-      else saveProgress(this.stageId + 1, this.characterId);
+      else this.progressSaved = saveProgress(this.stageId + 1, this.characterId, undefined, this.carried);
       this.replayAftermath();
     } else {
       this.hud.showResult(victory, this.outcome.body);
@@ -4729,13 +4641,13 @@ storyPlayer.onPageTurn = () => playMenuSfx('textAdvance', 0.5);
 const forecastCard = new ForecastCard();
 
 // 出撃前会話 → 朝の孵化予報（Config.forecast.enabled） → 戦闘。
-function showBriefingThenStart(characterId, stageId) {
+function showBriefingThenStart(characterId, stageId, mode) {
   showStory(createBriefing(characterId, stageId), () => {
     if (!Config.forecast.enabled) {
-      startGameWithCharacter(characterId);
+      startGameWithCharacter(characterId, mode);
       return;
     }
-    forecastCard.show(buildForecast(getStage(stageId)), () => startGameWithCharacter(characterId));
+    forecastCard.show(buildForecast(getStage(stageId)), () => startGameWithCharacter(characterId, mode));
   });
 }
 
@@ -4747,13 +4659,13 @@ function handleStoryGamepad(input) {
   }
 }
 
-function startGameWithCharacter(characterId) {
+function startGameWithCharacter(characterId, mode) {
   if (activeGame) return;
   const option = CHARACTER_OPTIONS[characterId] ?? CHARACTER_OPTIONS.tsukimi;
   Config.visuals.playerModel = option.playerModel;
   document.getElementById('characterSelect')?.classList.add('hidden');
   document.getElementById('hud')?.classList.remove('hidden');
-  activeGame = new Game(characterId, selectedStageId);
+  activeGame = new Game(characterId, selectedStageId, mode);
 }
 
 function setupCharacterSelect() {
@@ -4769,7 +4681,7 @@ function setupCharacterSelect() {
     if (portrait) portrait.src = getCharacterPortrait(button.dataset.character, 'normal');
   });
   if (!characterSelect || buttons.length === 0) {
-    startGameWithCharacter('tsukimi');
+    startGameWithCharacter('tsukimi', 'new');
     return;
   }
 
@@ -4784,7 +4696,8 @@ function setupCharacterSelect() {
     }
     const name = selected.querySelector('.character-name')?.textContent ?? '';
     const role = selected.querySelector('.character-role')?.textContent ?? '';
-    selectionSummary.textContent = `${name}を選択中。${role}。`;
+    const notice = loadProgress() ? ' 章をクリアすると、以前の「つづきから」を上書きします。' : '';
+    selectionSummary.textContent = `${name}を選択中。${role}。${notice}`;
     confirmButton.textContent = `${name}で出撃`;
   };
 
@@ -4845,7 +4758,7 @@ function setupCharacterSelect() {
     buttons.forEach(button => { button.disabled = true; });
     confirmButton.disabled = true;
     characterSelect.classList.add('hidden');
-    showBriefingThenStart(selectedCharacterId, selectedStageId);
+    showBriefingThenStart(selectedCharacterId, selectedStageId, selectedStageId === 1 ? 'new' : 'debug');
   });
   document.getElementById('tutorialButton')?.addEventListener('click', () => {
     getTutorialGuide().show(() => {
@@ -4859,7 +4772,7 @@ function beginChapter(characterId, stageId) {
   selectedStageId = stageId;
   document.getElementById('titleScreen')?.classList.add('hidden');
   document.getElementById('characterSelect')?.classList.add('hidden');
-  showBriefingThenStart(characterId, stageId);
+  showBriefingThenStart(characterId, stageId, 'continue');
 }
 
 function setupTitleScreen() {
@@ -4874,7 +4787,7 @@ function setupTitleScreen() {
       selectedStageId = launch.chapter;
       titleScreen.classList.add('hidden');
       characterSelect.classList.add('hidden');
-      startGameWithCharacter(launch.characterId);
+      startGameWithCharacter(launch.characterId, 'retry');
       return;
     }
     beginChapter(launch.characterId, launch.chapter);

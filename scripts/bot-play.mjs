@@ -22,6 +22,7 @@
 //
 // Env: PLAYWRIGHT_MODULE (path to playwright), BOT_TEST_URL, BOT_TEST_BROWSER (default msedge).
 import { createRequire } from 'node:module';
+import { botSource } from './bot-seed.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, arg, index, list) => {
@@ -97,9 +98,9 @@ const shellBurstHold = Number(args.shellBurstHold ?? 15);
 const flock = ['land', 'clear'].includes(args.flock) ? args.flock : 'ignore';
 const flockSeek = Number(args.flockSeek ?? 14);
 const flockWait = Number(args.flockWait ?? 4);
-// --inhale human (A33, 2026-12-24): answer the white lotus core's inhale (chapter 6) as the screen asks: turn back to
-// human as soon as its warning starts and do not take off until it is over. "ignore" (default) is the old behaviour.
-const inhale = args.inhale === 'human' ? 'human' : 'ignore';
+// --inhale human lands on the warning. --inhale retreat also steers away from the core.
+// "ignore" (default) keeps the original behaviour.
+const inhale = ['human', 'retreat'].includes(args.inhale) ? args.inhale : 'ignore';
 // --petal <species,species> (A33): break the lotus petals that hatch these species first, in this order
 // (footprint, swarmbird, splitshell, crier, hand, rootsucker), then the nearest. Default: always the nearest.
 const petalOrder = (args.petal ?? '').split(',').filter(Boolean);
@@ -164,9 +165,9 @@ function flashScreen() {
 
 // Runs inside the page. Seeded Math.random keeps runs comparable; the bot reads game state and drives
 // the same touch-input entry points the on-screen stick uses.
-function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder }) {
+export function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder }) {
   let state = seed >>> 0 || 1;
-  Math.random = () => {
+  const simulationRandom = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
@@ -178,6 +179,10 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     transforms: 0, bursts: 0, frames: 0, realStart: performance.now(), motherSpawnedAt: null
   };
   stats.eggKills = {};
+  const point = body => [body.position.x, body.position.z];
+  stats.initial = { player: point(player), eggs: game.eggs.map(point), enemies: game.enemies.map(point) };
+  stats.inRange = 0;
+  stats.refills = [];
   stats.proximity = { close: 0, near: 0, distSum: 0, distTime: 0 };
   // A30/A64: root suckers seen by the bot. insideSeconds counts human-form time inside any dry circle (full MP or not,
   // unlike the game's drySeconds), huntSeconds the time spent heading for a root (--rootHunt 1). Each entry of roots is
@@ -477,6 +482,14 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     const p = player.position;
     let mx = 0;
     let mz = 0;
+    if (inhale === 'retreat' && inhaleActive()) {
+      const core = lotusOf().core.position;
+      const d = Math.hypot(p.x - core.x, p.z - core.z) || 1;
+      if (d < 11) {
+        input.setTouchMovement((p.x - core.x) / d, (p.z - core.z) / d);
+        return;
+      }
+    }
     if (tideWarning() && player.form === 'human' && !game.isWaterPosition(p)) {
       const water = nearestWater();
       if (water) {
@@ -622,7 +635,7 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
       }
       return;
     }
-    if (inhale === 'human' && inhaleActive() && !shockwaveComing) {
+    if (inhale !== 'ignore' && inhaleActive() && !shockwaveComing) {
       // A33: the core inhales: come down (a dive already under way has to finish first) and stay human until it is over.
       if (player.form === 'bird') {
         if (player.diveState === 'ready') { stats.lotus.landings++; press('transform'); }
@@ -823,6 +836,16 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
       nearest = Math.min(nearest, Math.hypot(enemy.position.x - player.position.x, enemy.position.z - player.position.z));
     }
     if (nearest < 4) stats.proximity.close += dt;
+    if (player.form === 'human' && nearest <= Config.player.autoRange) stats.inRange += dt;
+    if (lastBurst && lastBurst.at === game.elapsed) {
+      stats.refills.push({ at: game.elapsed, before: game.enemies.length, low: game.enemies.length });
+    }
+    const recovery = stats.refills.at(-1);
+    if (recovery && recovery.seconds == null) {
+      const age = game.elapsed - recovery.at;
+      if (age < 1.2) recovery.low = Math.min(recovery.low, game.enemies.length);
+      else if (recovery.low < recovery.before && game.enemies.length >= recovery.before) recovery.seconds = Number(age.toFixed(2));
+    }
     if (nearest < 8) stats.proximity.near += dt;
     if (Number.isFinite(nearest)) { stats.proximity.distSum += nearest * dt; stats.proximity.distTime += dt; }
     stats.maxEggs = Math.max(stats.maxEggs, game.eggs.length);
@@ -832,6 +855,7 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     if (game.enemies.length >= Math.min(Config.map.enemyMax, enemyCapNow)) stats.hatches.capSeconds += dt;
     if (stats.motherSpawnedAt === null && game.motherEgg) {
       stats.motherSpawnedAt = game.elapsed;
+      stats.bossDistance = Math.hypot(game.motherEgg.position.x - player.position.x, game.motherEgg.position.z - player.position.z);
       mark('motherSpawn');
     }
     // A22: how much of the pursuer's HP goes while its shell is open (laying) and while it is closed, and the distance.
@@ -853,6 +877,7 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     const bodies = (game.bossEggs ?? []).filter(body => !body.dead);
     if (bodies.length) {
       const near = Math.min(...bodies.map(body => Math.hypot(body.position.x - player.position.x, body.position.z - player.position.z)));
+      if (near <= 6) stats.arrival ??= game.elapsed - stats.motherSpawnedAt;
       if (near < 13 && game.elapsed - lastBossNearMark > 5) { lastBossNearMark = game.elapsed; mark('bossNear', { distance: Math.round(near * 10) / 10 }); }
     }
     const fallen = (game.motherEgg?.swarm?.downs ?? 0) + (game.motherEgg?.lotus?.broken ?? 0);
@@ -860,7 +885,7 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     lastBossFallen = fallen;
     if (game.elapsed >= nextSample) {
       stats.samples.push({
-        t: Math.round(game.elapsed), hp: Math.round(player.hp), level: player.level,
+        t: Math.round(game.elapsed), hp: Math.round(player.hp), mp: Math.round(player.mp), level: player.level,
         eggs: game.eggs.length, enemies: game.enemies.length, form: player.form,
         mother: game.motherEgg ? Math.round(Math.max(0, game.motherEgg.hp)) : null,
         // Distance to the boss, to see whether the bot is inside the egg shot's reach (A18).
@@ -883,9 +908,15 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
     // Real-time mode for recording: one step per frame, sized to the actual frame time.
     const dt = realtime ? Math.min(0.05, (now - lastFrameAt) / 1000) : step;
     lastFrameAt = now;
-    for (let i = 0; i < (realtime ? 1 : speed) && !this.outcome; i++) {
-      tick(dt);
-      this.update(dt);
+    const random = Math.random;
+    Math.random = simulationRandom;
+    try {
+      for (let i = 0; i < (realtime ? 1 : speed) && !this.outcome; i++) {
+        tick(dt);
+        this.update(dt);
+      }
+    } finally {
+      Math.random = random;
     }
     if (this.outcome && !stats.outcomeMarked) {
       stats.outcomeMarked = true;
@@ -898,10 +929,12 @@ function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, 
   window.__botStats = stats;
 }
 
-function summarize(game, stats) {
+export function summarize(game, stats) {
   const realSeconds = (performance.now() - stats.realStart) / 1000;
   return {
     victory: game.outcome?.victory ?? false,
+    initial: stats.initial, refills: stats.refills, inRange: Math.round(stats.inRange),
+    bossDistance: stats.bossDistance ?? null, arrival: stats.arrival ?? null,
     outcome: game.outcome?.body ?? null,
     endedAt: Math.round(game.elapsed * 10) / 10,
     diedAt: game.player.dead ? Math.round(game.elapsed * 10) / 10 : null,
@@ -1008,6 +1041,10 @@ function summarize(game, stats) {
   };
 }
 
+export const botOptions = { speed, dodge, shake, mimicAware, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder };
+
+if (import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) await main();
+async function main() {
 await mkdir('tmp/bot', { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: process.env.BOT_TEST_BROWSER || 'msedge' });
 const results = [];
@@ -1028,7 +1065,7 @@ try {
     if (recordDir) await page.addInitScript(logAudio);
     await page.route('**/src/main.js*', async route => {
       const response = await route.fetch();
-      await route.fulfill({ response, body: await response.text() + '\nwindow.__botTest = { get game() { return activeGame; }, input: appInput, Config };' });
+      await route.fulfill({ response, body: botSource(await response.text(), seedBase + run) });
     });
     // 2026-11-30: the scene BGM set made the first load slower, and the default 30 s sometimes ran out mid-batch.
     await page.goto(baseURL, { timeout: 120000 });
@@ -1088,3 +1125,4 @@ const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-$
 await writeFile(file, JSON.stringify(report, null, 2));
 console.log(`winRate ${report.winRate}, avgKill ${report.averageKillTime ?? "-"}s, avgDamage ${report.averageDamage}, avgLevel ${report.averageLevel}, deaths ${JSON.stringify(report.deaths)}`);
 console.log(`saved ${file}`);
+}

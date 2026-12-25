@@ -1,5 +1,5 @@
 // 章ごとのボスの種類。ステージ設定（src/campaign.js の STAGES）の `boss` でここの種類を選ぶ。
-// ボスの体は母卵の卵（Egg の isMother）。bodyKey があれば、見た目だけその体（src/main.js の GAMEPLAY_MODELS。Tripo で作成）に替える
+// ボスの体は母卵の卵（Egg の isMother）。bodyKey があれば、見た目だけその体（src/gameplay-models.js の GAMEPLAY_MODELS。Tripo で作成）に替える
 // （ringScale は足元の輪の大きさ）。アニメのある体は動きに合わせて idle・walk・attack などを流す（src/entities.js の Egg）。
 // 新しいボスは docs/enemy-boss-design.md の表に沿って、ここに1種ずつ足す。
 import { Config } from './config.js';
@@ -8,6 +8,7 @@ export const BOSS_TYPES = Object.freeze({
   // 第1章のボス。一定の間隔で地面を走る衝撃波を出す。鳥形態なら当たらない。
   motherEgg: Object.freeze({
     id: 'motherEgg',
+    guide: '人間で撃ち、衝撃波は鳥でかわそう',
     // 出撃前の孵化予報（src/forecast.js）に出す一言。
     forecast: '動かない。地面を走る衝撃波は、鳥形態で浮けば当たらない',
     shockwave: true,
@@ -19,6 +20,7 @@ export const BOSS_TYPES = Object.freeze({
   // 吸い終わる前にプレイヤーが卵を壊せば（陸は鳥、水中は魚で食べるのが速い）、その分は回復できない。
   thirstMother: Object.freeze({
     id: 'thirstMother',
+    guide: '光の管の先の卵を鳥か魚で先取りしよう',
     name: '渇きの母',
     // 薔薇の繭。骨が無いので母卵と同じように拍動する
     bodyKey: 'thirstMotherBody',
@@ -33,6 +35,7 @@ export const BOSS_TYPES = Object.freeze({
   // 殻が閉じているあいだは攻撃がほとんど効かない。触れるとダメージ（鳥形態で浮いていれば当たらない）。
   pursuer: Object.freeze({
     id: 'pursuer',
+    guide: '産卵で足が止まったら人間で集中攻撃',
     name: '追い手',
     // 黒衣の長首翼獣。歩くと walk、産卵で止まると首と翼を持ち上げて胸を開く（attack）
     bodyKey: 'pursuerBody',
@@ -49,6 +52,7 @@ export const BOSS_TYPES = Object.freeze({
   // 魚形態で3回噛みつくと浮上して気絶し、そのあいだは攻撃がよく効く（人間形態で撃つ・バースト）。
   floodgateMother: Object.freeze({
     id: 'floodgateMother',
+    guide: `魚で${Config.boss.floodgateMother.bitesToSurface}回噛み、浮いたら人間で撃とう`,
     name: '水門の母',
     // 茎の生えたクラゲ。沈むと赤い傘だけが水面に出て、浮上すると surface のあと stun でふらつく
     bodyKey: 'floodgateMotherBody',
@@ -69,6 +73,7 @@ export const BOSS_TYPES = Object.freeze({
   // 1体を倒しても倒れるだけで、reviveSeconds 以内に残りを全部倒さないと起き上がる。衝撃波は立っている姉妹が順番に出す。
   swarmMother: Object.freeze({
     id: 'swarmMother',
+    guide: `3体を均等に削り、最初の撃破から${Config.boss.swarmMother.reviveSeconds}秒以内に全滅させよう`,
     name: '群れの母',
     // 浮遊する彼岸花（3体）。倒れると花を閉じて沈み（die）、起き上がると開く（revive）
     bodyKey: 'swarmMotherBody',
@@ -85,9 +90,10 @@ export const BOSS_TYPES = Object.freeze({
   }),
   // 最終章のボス（E15 の第1・第2段階）。核の周りに6枚の花弁（体は母卵を小さくしたもの）。
   // 第1段階: 核は閉じていて狙えない。花弁はそれぞれ、それまでの章の新種を産み続ける。
-  // 第2段階: 花弁を openAfterPetals 枚壊すと核が開き、衝撃波（鳥で避ける）と吸い込み（人間で踏みとどまる）を交互に出す。
+  // 第2段階: 花弁を openAfterPetals 枚壊すと核が開き、衝撃波（鳥で避ける）と吸い込み（人間で離れる）を交互に出す。
   whiteLotusCore: Object.freeze({
     id: 'whiteLotusCore',
+    guide: `花弁を${Config.boss.whiteLotusCore.openAfterPetals}枚壊して核を開き、衝撃波は鳥で回避`,
     name: '白蓮の核',
     forecast: '6枚の花弁が、これまでの新種を産む。花弁を壊すと核が開き、衝撃波と吸い込みを交互に出す',
     spawnCount: 1 + Config.boss.whiteLotusCore.petalCount,

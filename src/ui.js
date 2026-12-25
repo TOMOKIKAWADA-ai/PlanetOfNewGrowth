@@ -69,7 +69,7 @@ const TUTORIAL_IMAGE_URLS = [
 const TUTORIAL_STEPS = [
   { label: '\u79fb\u52d5', title: '\u307e\u305a\u306f\u79fb\u52d5', body: '\u5730\u9762\u306e\u4e0a\u3092\u81ea\u7531\u306b\u79fb\u52d5\u3057\u3066\u3001\u5371\u967a\u306a\u653b\u6483\u3092\u907f\u3051\u307e\u3057\u3087\u3046\u3002', control: '画面左のスティック / WASD / 左スティック' },
   { label: '攻撃', title: '自動で攻撃', body: '人間形態では近くの敵や卵を自動で撃ちます。敵を避けながら移動し、卵が増えるのを抑えましょう。', control: '攻撃は自動 / 操作は移動と変身' },
-  { label: '鳥形態', title: '鳥形態で飛ぶ', body: '画面右の変身ボタン、Qまたは△で鳥形態に変身。MPを消費しながら飛び続けます。卵に特攻があり、一撃で倒せるうえ捕食することでHPを回復できます。もう一度押すと戻れます。', control: '変身ボタン / Q / △  =  形態切り替え' },
+  { label: '変身', title: '陸では鳥、水上では魚', body: 'MPが5を超えたら変身できます。鳥は卵に急降下し、魚は水中の卵に噛みつきます。飛行中は黄の輪が卵、赤い▼が追ってくる群れ鳥です。もう一度押すと人間に戻ります。', control: '変身ボタン / Q / △  =  形態切り替え' },
   { label: 'バースト技', title: 'バースト技を放つ', body: '敵や卵を倒すとゲージが溜まります。満タンになったら画面右のバーストボタン、E、□、R1のいずれかで強力な範囲攻撃を発動できます。キャラクターによりバースト技は異なります。', control: 'バーストボタン / E / □ / R1' },
   { label: '\u76ee\u6a19', title: '\u30a8\u30ea\u30a2\u3092\u53d6\u308a\u623b\u3059', body: '\u5375\u306e\u5897\u6b96\u3092\u98df\u3044\u6b62\u3081\u3001\u6700\u5f8c\u306b\u73fe\u308c\u308b\u30dc\u30b9\u3092\u7834\u58ca\u3057\u307e\u3057\u3087\u3046\u3002\u30a8\u30ea\u30a2\u3092\u5fa9\u65e7\u3067\u304d\u308c\u3070\u52dd\u5229\u3067\u3059\u3002', control: 'AREA RESTORED  =  Victory' }
 ];
@@ -249,6 +249,7 @@ export class Hud {
       this.statsLine.textContent += `  \u51fa\u73fe\u505c\u6b62 ${this.game.spawnPauseTimer.toFixed(1)}s`;
     }
     const visibleStatusText = this.game.spawnPauseTimer > 0 ? '' : statusText;
+    this.statsLine.hidden = !this.game.devVisible && !this.xpMeter.classList.contains('hidden');
     this.hintLine.textContent = this.game.hint || pickupStatusText || visibleStatusText;
     this.updateMother();
     this.updateBindMeter();
