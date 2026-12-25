@@ -20,7 +20,7 @@ test('the forecast names the chapter boss and its hint, falling back to the moth
 test('a new species is forecast only on the chapter it first appears and only while enabled', () => {
   const from = Config.egg.mimic.fromChapter;
   // 第5章は吸水根（E13）も同じ章から出る
-  const sameChapter = Config.enemy.rootsucker.fromChapter === from ? ['吸水根'] : [];
+  const sameChapter = Config.enemy.rootsucker.enabled && Config.enemy.rootsucker.fromChapter === from ? ['吸水根'] : [];
   assert.deepEqual(buildForecast(STAGES[from]).species.map(s => s.name), ['擬態卵', ...sameChapter]);
   // 第1章は縛り蔓だけ
   assert.deepEqual(buildForecast(STAGES[1]).species.map(s => s.name), ['縛り蔓']);

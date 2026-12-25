@@ -848,8 +848,9 @@ export const Config = {
     // 伸ばしきったときに人間形態のプレイヤーが届く所にいれば掴む。掴まれると移動が grabSlow 倍になり、
     // holdSeconds たつか、手を倒すか、鳥（魚）形態に変身すると離れる。空振り・離したあとは cooldown 秒休む。
     // 卵から孵る敵の chance がこの種類になる。enabled: false で出なくなる。
+    // 2026-12-25 ユーザー「シンプルに遊んでもらいたいので、ギミックを少なめに」で止めている（true で元どおり）。
     hand: {
-      enabled: true,
+      enabled: false,
       fromChapter: 4,
       fromElapsed: 55,
       chance: 0.1,
@@ -880,8 +881,9 @@ export const Config = {
     // 円の半径は dryRadiusStart から growSeconds かけて dryRadiusMax まで広がる。円の中にいる人間形態の
     // プレイヤーは MP の回復が dryRegenScale 倍になる（0 で止まる）。倒すと円は消える。
     // 卵から孵る敵の chance がこの種類になる。enabled: false で出なくなる。
+    // 2026-12-25 ユーザー「シンプルに遊んでもらいたいので、ギミックを少なめに」で止めている（true で元どおり）。
     rootsucker: {
-      enabled: true,
+      enabled: false,
       fromChapter: 5,
       fromElapsed: 45,
       chance: 0.08,
@@ -907,8 +909,9 @@ export const Config = {
     // splitCount 体の「半分」に割れる（半分は HP・経験値が halfScale 倍で、もう割れない）。
     // 半分は割れてから halfBurstImmuneSeconds のあいだバースト技を受けない（続くビームや斬撃でまとめて消えないように）。
     // 普通の射撃・パルス・急降下で倒せば割れない。卵から孵る敵の chance がこの種類になる。enabled: false で出なくなる。
+    // 2026-12-25 ユーザー「シンプルに遊んでもらいたいので、ギミックを少なめに」で止めている（true で元どおり）。
     splitshell: {
-      enabled: true,
+      enabled: false,
       fromChapter: 3,
       fromElapsed: 40,
       chance: 0.1,
@@ -931,8 +934,9 @@ export const Config = {
     // 人間形態に戻ると、また遠巻きに戻る。卵から孵る敵の chance が群れになる。enabled: false で出なくなる。
     // burstClearRange: バーストを撃った瞬間、この半径の中の群れ鳥を一掃する（3 キャラ共通、0 で元どおり）。
     // 2026-11-19 ユーザー「群れ鳥はバーストを使うと一蹴できるようにする」。遠巻きに回る半径 orbitRadius より広くしてある。
+    // 2026-12-25 ユーザー「シンプルに遊んでもらいたいので、ギミックを少なめに」で止めている（true で元どおり）。
     swarmbird: {
-      enabled: true,
+      enabled: false,
       burstClearRange: 24,
       fromChapter: 2,
       fromElapsed: 60,
