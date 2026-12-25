@@ -90,12 +90,12 @@ export const BOSS_TYPES = Object.freeze({
   }),
   // 最終章のボス（E15 の第1・第2段階）。核の周りに6枚の花弁（体は母卵を小さくしたもの）。
   // 第1段階: 核は閉じていて狙えない。花弁はそれぞれ、それまでの章の新種を産み続ける。
-  // 第2段階: 花弁を openAfterPetals 枚壊すと核が開き、衝撃波（鳥で避ける）と吸い込み（人間で離れる）を交互に出す。
+  // 第2段階: 花弁を openAfterPetals 枚壊すと核が開き、衝撃波（鳥で避ける）を出す。inhaleEnabled なら吸い込み（人間で離れる）と交互。
   whiteLotusCore: Object.freeze({
     id: 'whiteLotusCore',
     guide: `花弁を${Config.boss.whiteLotusCore.openAfterPetals}枚壊して核を開き、衝撃波は鳥で回避`,
     name: '白蓮の核',
-    forecast: '6枚の花弁が、これまでの新種を産む。花弁を壊すと核が開き、衝撃波と吸い込みを交互に出す',
+    forecast: '6枚の花弁が敵を産む。花弁を壊すと核が開く。核の衝撃波は鳥形態で避ける',
     spawnCount: 1 + Config.boss.whiteLotusCore.petalCount,
     update(egg, dt) {
       updateLotusMember(egg, dt);
@@ -490,6 +490,7 @@ export function lotusOnLethal(egg, cfg = Config.boss.whiteLotusCore) {
 }
 
 // 開いた核の攻撃の周期。休み → 衝撃波の予兆 → 衝撃波 → 休み → 吸い込みの予兆 → 吸い込み → 休み …
+// inhaleEnabled が false なら吸い込みを飛ばし、衝撃波だけを繰り返す。
 // 起きたことを返す（'shockwaveWarning' | 'shockwave' | 'inhaleWarning' | 'inhaleStart' | 'inhaleEnd' | null）。
 export function lotusAttackStep(lotus, dt, cfg = Config.boss.whiteLotusCore) {
   if (lotus.state !== 'open') return null;
@@ -507,8 +508,8 @@ export function lotusAttackStep(lotus, dt, cfg = Config.boss.whiteLotusCore) {
       return 'inhaleWarning';
     case 'shockwaveWarning':
       lotus.attack = 'rest';
-      lotus.attackTimer = cfg.restSeconds;
-      lotus.next = 'inhale';
+      lotus.attackTimer = cfg.inhaleEnabled ? cfg.restSeconds : cfg.shockwaveOnlyRestSeconds;
+      lotus.next = cfg.inhaleEnabled ? 'inhale' : 'shockwave';
       lotus.stats.shockwaves += 1;
       return 'shockwave';
     case 'inhaleWarning':

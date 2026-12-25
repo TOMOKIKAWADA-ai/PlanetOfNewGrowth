@@ -552,8 +552,9 @@ export const Config = {
     // seconds after a warning seconds countdown. Only a player swimming in fish form is safe; anything else takes
     // damage. It waits shockwaveGap seconds around the mother's ground shockwave so the two never overlap, and a
     // floodgate mother that surfaces (stunned) calls it off. enabled: false removes it.
+    // 2026-12-25 ユーザー「ギミックを少なめに」で止めている（true で元どおり）。
     tide: {
-      enabled: true,
+      enabled: false,
       firstDelay: 14,
       interval: 26,
       warning: 3.6,
@@ -596,6 +597,10 @@ export const Config = {
       openRestSeconds: 2.5,
       restSeconds: 4.5,
       shockwaveWarning: 1.6,
+      // 2026-12-25 ユーザー「ギミックを少なめに」で吸い込みを止めている（true で元どおり、衝撃波と交互に出る）。
+      // 止めている間は衝撃波だけを出し、次の予兆まで shockwaveOnlyRestSeconds 空ける（母卵と同じ約 10 秒おき）。
+      inhaleEnabled: false,
+      shockwaveOnlyRestSeconds: 8.4,
       inhaleWarning: 1.4,
       inhaleSeconds: 3,
       inhaleRadius: 30,

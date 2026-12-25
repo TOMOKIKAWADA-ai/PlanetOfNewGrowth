@@ -43,7 +43,24 @@ test('petals hatch their own species, capped per petal; the closed core cannot b
   assert.deepEqual(game.attacks, []);
 });
 
-test('breaking enough petals opens the core, which alternates shockwave and inhale', () => {
+test('with the inhale off the open core only sends shockwaves, about 10 seconds apart', () => {
+  const only = { ...cfg, inhaleEnabled: false };
+  const lotus = { state: 'open', attack: 'rest', attackTimer: 0, next: 'shockwave', stats: { shockwaves: 0, inhales: 0 } };
+  const waves = [];
+  for (let t = 0; t < 45; t += 0.1) {
+    const event = lotusAttackStep(lotus, 0.1, only);
+    assert.ok([null, 'shockwaveWarning', 'shockwave'].includes(event));
+    if (event === 'shockwave') waves.push(t);
+  }
+  assert.ok(waves.length >= 4);
+  assert.equal(lotus.stats.inhales, 0);
+  waves.slice(1).forEach((t, i) => assert.ok(Math.abs(t - waves[i] - 10) < 0.5));
+});
+
+test('breaking enough petals opens the core, which alternates shockwave and inhale when the inhale is on', (t) => {
+  const was = Config.boss.whiteLotusCore.inhaleEnabled;
+  Config.boss.whiteLotusCore.inhaleEnabled = true;
+  t.after(() => { Config.boss.whiteLotusCore.inhaleEnabled = was; });
   const { game, core, petals, lotus } = createLotus();
   for (let i = 0; i < cfg.openAfterPetals; i++) assert.equal(lotusOnLethal(petals[i]), true);
   assert.equal(petals[0].dead, true);

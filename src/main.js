@@ -3572,7 +3572,9 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
       petal.lotus.stats.openedAt = Math.round(this.elapsed);
       this.spawnBurstEffect(petal.lotus.core.position, 9, 0xffe066);
       this.playSfx('motherCharge', { volume: 0.85, cooldown: 0.3 });
-      this.showMessage('白蓮の核が開いた！ 衝撃波と吸い込みが交互に来る\n衝撃波は鳥形態、吸い込みは人間形態でしのぐ', 3.6, MessagePriority.important);
+      this.showMessage(cfg.inhaleEnabled
+        ? '白蓮の核が開いた！ 衝撃波と吸い込みが交互に来る\n衝撃波は鳥形態、吸い込みは人間形態でしのぐ'
+        : '白蓮の核が開いた！ 今のうちに攻撃しよう\n衝撃波は鳥形態でかわす', 3.6, MessagePriority.important);
     } else if (broken < cfg.openAfterPetals) {
       this.showMessage(`花弁を壊した（${broken}/${cfg.openAfterPetals}）`, 1.6);
     }
