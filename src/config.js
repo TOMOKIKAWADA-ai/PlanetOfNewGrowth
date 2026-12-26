@@ -999,7 +999,11 @@ export const Config = {
     // enabled: false (or ?pickupModels=0) keeps the old primitives.
     models: {
       enabled: true,
-      size: 0.72
+      size: 0.72,
+      // B1-2 (2026-12-26): a faceted crystal (24 triangles) for the experience orb instead of the flat octahedron.
+      // Off until it has been seen in the running game; true (or ?xpModel=1) turns it on.
+      xpEnabled: false,
+      xpSize: 0.62
     },
     spawnOffsetRadius: 1.35,
     pickupRange: 0.95,

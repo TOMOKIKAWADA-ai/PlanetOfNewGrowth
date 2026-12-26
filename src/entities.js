@@ -182,6 +182,11 @@ export function installPickupModel(type, geometry, size) {
   geometry.scale(size, size, size);
   PICKUP_GEOMETRIES[type] = geometry;
   INSTALLED_PICKUP_MODELS.add(type);
+  if (type === 'xp') {
+    // Hundreds can be on screen, so the orb stays unlit; its colors and facet shading are baked into the vertices.
+    PICKUP_MATERIALS.xp = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    return;
+  }
   PICKUP_MATERIALS[type] = new THREE.MeshStandardMaterial({
     color: spec.color, emissive: spec.color, emissiveIntensity: 0.16, roughness: 0.4, metalness: 0.05
   });

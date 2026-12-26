@@ -47,7 +47,7 @@
 | 拾うアイテム6種（HP・MP・バースト・磁石・シールド・スピード） | 単色の多面体・球・輪・円柱・円錐 | `src/entities.js` `PICKUP_GEOMETRIES` | 高 | B1-1。2026-10-26 に HP・MP・バースト・シールドを置き換え。磁石・スピードは作り直し |
 | 水没ステージの装飾（葦・草・岩） | 円錐と十二面体のインスタンス | `src/main.js` 671〜679 行付近 | 高（第2・3・5・6章で常に画面にある） | B1-6 |
 | 渇きの母の吸い上げの管・しずく | 円柱と球（2026-10-26 追加。効果なので当面このまま） | `src/main.js` `spawnThirstTether` | 低 | 見た目の調整候補 |
-| 経験値オーブ | 八面体（`usePrimitiveXp: true`。`assets/xp/blue_crystal.glb` は使っていない） | `src/entities.js` `ExperienceOrb` | 中（数が多いので軽さ優先） | B1-2 |
+| 経験値オーブ | 八面体（`usePrimitiveXp: true`。`assets/xp/blue_crystal.glb` は使っていない） | `src/entities.js` `ExperienceOrb` | 中（数が多いので軽さ優先） | B1-2。2026-12-26 結晶を作成、ゲームで見るまで既定はオフ |
 | 卵の遠景表示 | 十二面体1つ | `src/entities.js` `EGG_LOD_GEOMETRY` | 低（遠くて小さい） | B1-5 |
 | 魚形態の体 | 球＋三角錐（魚のモデルが無い時の予備） | `src/entities.js` `createFishModel` | 中（第2・3・5・6章の水中で見る。モデルの有無を要確認） | 未着手 |
 | プレイヤーの予備の体 | 円柱＋十二面体＋円錐 | `src/entities.js` `createFallbackBody` | 低（モデルの読み込み失敗時だけ） | 対象外 |
@@ -768,3 +768,13 @@ GraphicMCP の「白を生かした水彩」（w01_nest v36 でユーザーが�
 | `promo/2026-12-22/ch4/highlight-16x9.mp4`・`highlight-9x16.mp4`（25.4 秒） | 自動の切り出し。ボスの場面が暗い | 予備 |
 
 使っている音: BGM `battle-land.mp3`・`boss.mp3`（2026-11-29 の Magnific / Lyria 3 Pro）、敵の鳴き声（同日の Magnific / ElevenLabs）、効果音、アカメの声（Irodori-TTS）。条件はそれぞれの節を参照。
+
+## 2026-12-26 経験値オーブの結晶（B1-2、生成なし）
+Blender 5.1 で手作り（`scripts/blender/build_xp_orb.py`）。画像や3Dの生成は使っていないので、モデル・プロンプト・シードは無し。クレジットの消費なし、ライセンスの注意なし。
+
+| ファイル | 中身 | 採用 |
+|---|---|---|
+| `assets/pickups/pickup_xp.glb`（24 三角形、3.4 KB） | 六角の結晶。水色と面の明暗を頂点の色に入れてある（ゲーム側の `PICKUP_SPECS.xp` の色は使わない） | 採用。ゲーム画面で見るまで既定はオフ（`Config.pickups.models.xpEnabled`、`?xpModel=1`） |
+| 芽つきの種（36 三角形、スクリプトの `sprout`） | 種に双葉 | 不採用。上から見ると向きごとに形が変わる |
+
+比較の絵: `docs/devlog/img/2026-12-26-xp-crystal.png`

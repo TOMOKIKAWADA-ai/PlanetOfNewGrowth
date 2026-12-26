@@ -278,6 +278,7 @@ let pickupModelsInstalled = false;
 // Pickup type -> GLB. Since 2026-11-19 these are hand-built in Blender (scripts/blender/build_pickups.py, no generated
 // images or models). Config.pickups.models.enabled: false or ?pickupModels=0 keeps the old primitives.
 const PICKUP_MODELS = {
+  xp: new URL('../assets/pickups/pickup_xp.glb', import.meta.url).href, // only when xpModelEnabled()
   hp: new URL('../assets/pickups/pickup_hp.glb', import.meta.url).href,
   mp: new URL('../assets/pickups/pickup_mp.glb', import.meta.url).href,
   burst: new URL('../assets/pickups/pickup_burst.glb', import.meta.url).href,
@@ -290,6 +291,12 @@ function pickupModelsEnabled() {
   if (fromUrl === '0') return false;
   if (fromUrl === '1') return true;
   return Config.pickups.models.enabled;
+}
+function xpModelEnabled() {
+  const fromUrl = new URLSearchParams(window.location.search).get('xpModel');
+  if (fromUrl === '0') return false;
+  if (fromUrl === '1') return true;
+  return Config.pickups.models.xpEnabled;
 }
 const BACKGROUND_OBJECTS = [
   { url: new URL('../assets/background/obj_001_rtp.glb', import.meta.url).href, height: 3.0, count: 1, minRadius: 28 },
@@ -1298,12 +1305,13 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
       });
       if (pickupModelsEnabled() && !pickupModelsInstalled) {
         pickupModelsInstalled = true;
-        pending.push(...Object.entries(PICKUP_MODELS).map(async ([type, url]) => {
+        const pickupModels = Object.entries(PICKUP_MODELS).filter(([type]) => type !== 'xp' || xpModelEnabled());
+        pending.push(...pickupModels.map(async ([type, url]) => {
           try {
             const gltf = await loader.loadAsync(url);
             let geometry = null;
             gltf.scene.traverse((child) => { if (!geometry && child.isMesh) geometry = child.geometry; });
-            if (geometry) installPickupModel(type, geometry, Config.pickups.models.size);
+            if (geometry) installPickupModel(type, geometry, type === 'xp' ? Config.pickups.models.xpSize : Config.pickups.models.size);
           } catch (error) {
             console.warn(`Failed to load pickup model: ${type}`, error);
           }
