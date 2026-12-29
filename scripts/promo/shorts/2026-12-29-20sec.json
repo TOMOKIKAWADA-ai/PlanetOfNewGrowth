@@ -1,0 +1,247 @@
+{
+  "note": "B5-3: 20 seconds to explain the game. Voices: Irodori-TTS 4.1 with each character's reference clips (refs are relative to this file).",
+  "speakers": {
+    "tsukimi": {
+      "caption": "丁寧に、聞き手に語りかけるように話す。",
+      "seeds": [
+        1601,
+        1602,
+        1603
+      ],
+      "refs": [
+        "../../../assets_src/voice/refs/tsukimi/tsukimi-ref_04_doubt-s1301.wav",
+        "../../../assets_src/voice/refs/tsukimi/tsukimi-ref_06_call-s1301.wav"
+      ]
+    },
+    "akame": {
+      "caption": "淡々と、ぼそっと短くつぶやく。",
+      "seeds": [
+        2601,
+        2602,
+        2603,
+        2604
+      ],
+      "refs": [
+        "../../../assets_src/voice/refs/akame/akame-ref_02_report-s2202.wav",
+        "../../../assets_src/voice/refs/akame/akame-ref_04_refuse-s2202.wav",
+        "../../../assets_src/voice/refs/akame/akame-ref_05_care-s2202.wav",
+        "../../../assets_src/voice/refs/akame/akame-ref_06_call-s2202.wav"
+      ]
+    },
+    "kiichigo": {
+      "caption": "ふざけた調子で、楽しそうに軽口をたたく。",
+      "seeds": [
+        3601,
+        3602,
+        3603,
+        3604
+      ],
+      "refs": [
+        "../../../assets_src/voice/refs/kiichigo/kiichigo-ref_01_calm-s3303.wav",
+        "../../../assets_src/voice/refs/kiichigo/kiichigo-ref_04_cheer-s3303.wav",
+        "../../../assets_src/voice/refs/kiichigo/kiichigo-ref_06_call-s3303.wav",
+        "../../../assets_src/voice/refs/kiichigo/kiichigo-ref_07_tired-s3303.wav"
+      ]
+    }
+  },
+  "styles": {
+    "formal": "かしこまって、丁寧にアナウンスするように話す。",
+    "shout": "勢いよく、楽しそうに大きな声で言う。",
+    "hurry": "慌てて、早口で話す。"
+  },
+  "lines": [
+    {
+      "id": "01",
+      "speaker": "tsukimi",
+      "style": "formal",
+      "text": "このゲームを、二十秒でご説明します。",
+      "cap": "このゲームを、/【20秒】で/ご説明します。",
+      "pick": {
+        "seed": 1603
+      }
+    },
+    {
+      "id": "02",
+      "speaker": "kiichigo",
+      "style": "shout",
+      "text": "えっ、みじかい！",
+      "cap": "えっ、/《みじかい！》",
+      "tilt": 4,
+      "gap": 0.25,
+      "expression": "smile",
+      "pick": {
+        "seed": 3602
+      }
+    },
+    {
+      "id": "03",
+      "speaker": "tsukimi",
+      "text": "動くだけで、攻撃は自動です。",
+      "cap": "動くだけで、/【攻撃は自動】です。",
+      "shot": {
+        "at": 37.2,
+        "zoom": 1.15
+      },
+      "pick": {
+        "seed": 1601
+      }
+    },
+    {
+      "id": "04",
+      "speaker": "akame",
+      "text": "卵は、かえる前に壊す。",
+      "cap": "卵は、/【孵る前に壊す】。",
+      "shot": {
+        "at": 42.4,
+        "zoom": 1.15
+      },
+      "pick": {
+        "seed": 2601
+      }
+    },
+    {
+      "id": "05",
+      "speaker": "kiichigo",
+      "text": "鳥になって、食べちゃってもいいよ！",
+      "cap": "鳥になって、/《食べちゃっても》いいよ！",
+      "shot": {
+        "at": 29.1,
+        "zoom": 1.3
+      },
+      "expression": "smile",
+      "pick": {
+        "seed": 3604
+      }
+    },
+    {
+      "id": "06",
+      "speaker": "tsukimi",
+      "text": "囲まれたら、バーストです。",
+      "cap": "囲まれたら、/【バースト】です。",
+      "shot": {
+        "at": 47.9,
+        "zoom": 1.1
+      },
+      "pick": {
+        "seed": 1602
+      }
+    },
+    {
+      "id": "07",
+      "speaker": "kiichigo",
+      "style": "shout",
+      "text": "どっかーん！",
+      "cap": "《どっかーん！》",
+      "tilt": 3,
+      "shot": {
+        "at": 96.9,
+        "zoom": 1.1
+      },
+      "expression": "smile",
+      "pick": {
+        "seed": 3602
+      }
+    },
+    {
+      "id": "08",
+      "speaker": "akame",
+      "text": "……あと、五秒。",
+      "cap": "……あと、/【5秒】。",
+      "pin": 5.4,
+      "expression": "half",
+      "pick": {
+        "seed": 2602
+      }
+    },
+    {
+      "id": "09",
+      "speaker": "tsukimi",
+      "style": "hurry",
+      "text": "えっ、あの、最後に、大きなマザーエッグが出てきて、それを……",
+      "cap": "あの、最後に、大きな/【母卵】が出てきて……",
+      "cut": true,
+      "shot": {
+        "at": 91.6,
+        "zoom": 1.8,
+        "x": 0.6,
+        "y": 0.55
+      },
+      "pick": {
+        "seed": 1601
+      }
+    },
+    {
+      "id": "10",
+      "speaker": "akame",
+      "text": "時間切れ。",
+      "cap": "【時間切れ】。",
+      "pin": 0,
+      "expression": "half",
+      "pick": {
+        "seed": 2602
+      }
+    },
+    {
+      "id": "11",
+      "speaker": "kiichigo",
+      "style": "shout",
+      "text": "続きは、ゲームで！",
+      "cap": "続きは、/《ゲームで！》",
+      "gap": 0.45,
+      "expression": "smile",
+      "pick": {
+        "seed": 3603
+      }
+    }
+  ],
+  "title": "20秒でわかる「芽吹きの惑星」",
+  "tagline": "見下ろし型サバイバル／開発中",
+  "countdown": 20,
+  "tail": 1.8,
+  "footage": "../search_survive_promo/meibuki-intro/assets/footage/gameplay-tsukimi.mp4",
+  "backdropAt": 44,
+  "bgm": {
+    "file": "assets/audio/bgm/title.mp3",
+    "at": 0,
+    "volume": 0.3
+  },
+  "effects": [
+    {
+      "line": "05",
+      "offset": 0.1,
+      "file": "assets/audio/sfx-normalized/transform_bird.wav",
+      "volume": 0.35
+    },
+    {
+      "line": "07",
+      "offset": 0,
+      "file": "assets/audio/sfx-normalized/tsukimi_burst.wav",
+      "volume": 0.4
+    },
+    {
+      "left": 5,
+      "file": "assets/audio/sfx-normalized/menu_cursor.wav",
+      "volume": 0.6
+    },
+    {
+      "left": 4,
+      "file": "assets/audio/sfx-normalized/menu_cursor.wav",
+      "volume": 0.6
+    },
+    {
+      "left": 3,
+      "file": "assets/audio/sfx-normalized/menu_cursor.wav",
+      "volume": 0.6
+    },
+    {
+      "left": 2,
+      "file": "assets/audio/sfx-normalized/menu_cursor.wav",
+      "volume": 0.6
+    },
+    {
+      "left": 1,
+      "file": "assets/audio/sfx-normalized/menu_cursor.wav",
+      "volume": 0.6
+    }
+  ]
+}

@@ -268,4 +268,11 @@
   - ボットが近寄らない場面（2026-11-07 の影法師など）は、bot-play.mjs と同じく `**/src/main.js*` の応答に `window.__botTest` を足す台本を書き、`browser.newContext({ recordVideo })` で録る。動画の何秒目かは `newContext` 直後からの経過時間で印を付けておくと、montage の開始秒がすぐ決まる。プレイヤーの HP を上げると HUD に写るので、代わりに `player.damageTakenMultiplier = 0` にする。
 - 構成のある動画（トレーラー、紹介動画）は、HyperFrames のスキル（hyperframes、product-launch-video、general-video など）が使えれば使う。
 - **紹介動画の型「ゆるい3人の掛け合い」**（ユーザーが気に入った形）: HyperFrames レシピ `yurui-trio-howto` と、`D:\0001_App_Dev\search_survive_promo\_template-yurui-trio\README.md` の手順で作る。新しい紹介・SNS動画は、まずこのトーン（遊び方の説明中心、物語は一言だけ）で作る。
+- **アバターが話す縦の短い動画（2026-12-29、B5-3）**: 台本 1 ファイル（`scripts/promo/shorts/*.json`）から、口パク・字幕・プレイ映像・BGM・効果音まで組み立てる。**ゲームの開発サーバーは要らない**（撮り済みの映像を使う）。
+  1. 台本に台詞（`text`）・話し方（`style`）・字幕（`cap`。`【】` 橙、`《》` 桃、`/` 改行）・映像の場所（`shot.at` 秒、`zoom`）を書く。手本の声の `refs` は台本ファイルからの相対パス。
+  2. 声の候補: 上の「ゆるい3人」の型の `tools/tts_batch.py <台本> tmp/short/cand` → `tools/asr_check.py <台本> tmp/short/cand`。選んだ候補を台本の `pick`（`seed`、余分な音を切るなら `start`・`end`）に書く。
+  3. `node scripts/promo/talk-short.mjs <台本> tmp/short/cand promo/YYYY-MM-DD/<名前>.mp4 --stage plan` で時間割だけを見る（数秒）。`--stage` なしで口パクから書き出しまで。口パクは、声か長さが変わった行だけ撮り直す。映像や字幕だけの直しは `--stage video`。
+  4. 口パクはリグのサーバー（8000 番、`obs_server.py`）を起動したまま残すので、終わったら止める。
+  - 画面のカウントダウンは本物の秒数。`pin` は「残り何秒で言い始めるか」、`cut` は次の台詞で声を切る。`plan` の `overlaps` の警告と、`left` の列で間に合うかを見る。
+  - 声ができる前に、別の動画の声と口パクを同じ名前で置いて `--stage video` を回すと、画面だけ先に直せる。
 - 投稿文の案は日本語で、短い本文、ハッシュタグ候補、添付する素材の一覧を書く。**投稿はしない。**
