@@ -10,6 +10,7 @@
 //   node scripts/bot-play.mjs --runs 3 --stage 3 --character akame --style human --shellBurst 1   (A31: bursts on split shells)
 //   node scripts/bot-play.mjs --runs 4 --stage 2 --flock clear   (A32: how to answer swarm birds: ignore / land / clear)
 //   node scripts/bot-play.mjs --runs 4 --stage 6 --inhale human --petal crier,hand   (A33: the white lotus core)
+//   node scripts/bot-play.mjs --runs 9 --stage 6 --bossPick nearest   (A68: results[].lotus.watch = what happens beside a petal)
 //
 // --carry (backlog A17) starts the chapter with carry-over picks from earlier chapters, as if they had been chosen
 // on the result screen: "<chapter>:<rewardId>[+<upgradeId>]" separated by commas, e.g. "1:waterLine+multishot,2:sharpSeeds".
@@ -104,6 +105,9 @@ const inhale = ['human', 'retreat'].includes(args.inhale) ? args.inhale : 'ignor
 // --petal <species,species> (A33): break the lotus petals that hatch these species first, in this order
 // (footprint, swarmbird, splitshell, crier, hand, rootsucker), then the nearest. Default: always the nearest.
 const petalOrder = (args.petal ?? '').split(',').filter(Boolean);
+// --bossPick nearest (A68): with several boss bodies up (the swarm mother, the lotus petals), decide the take-off by the
+// distance to the nearest one. Default "first" keeps the original rule (the first living body in the list).
+const bossPick = args.bossPick === 'nearest' ? 'nearest' : 'first';
 const recordDir = args.record ?? null;
 // --start <seconds> skips the stage clock ahead (e.g. 170 to record or check a chapter's boss without the first three minutes).
 const startAt = Number(args.start ?? 0);
@@ -165,7 +169,7 @@ function flashScreen() {
 
 // Runs inside the page. Seeded Math.random keeps runs comparable; the bot reads game state and drives
 // the same touch-input entry points the on-screen stick uses.
-export function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder }) {
+export function installBot({ speed, seed, dodge, shake, mimicAware, realtime, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder, bossPick }) {
   let state = seed >>> 0 || 1;
   const simulationRandom = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
@@ -227,6 +231,15 @@ export function installBot({ speed, seed, dodge, shake, mimicAware, realtime, st
       if (petal) return petal;
     }
     return null;
+  };
+  // A68: what the bot does beside a petal while the core is closed (scripts/bot-petals.mjs, put into the page by bot-seed.mjs).
+  const { createPetalWatch, pickBossBody } = window.__botTools;
+  const petalWatch = stats.petalWatch = createPetalWatch({ game, player, Config });
+  // The living boss body the take-off rules look at.
+  const bossBody = () => {
+    const bosses = (game.bossEggs ?? []).filter(body => !body.dead);
+    return bosses.find(body => body.shockwaveState === 'warning') ?? wantedPetal()
+      ?? pickBossBody(bosses.filter(body => !body.swarmDown && (!game.getBossTargets || game.getBossTargets().includes(body))), player.position, bossPick);
   };
   const birdsHunting = () => player.form === 'bird' && (game.swarmFlocks ?? []).some(f => f.birds.some(b => !b.dead && b.swarm.mode === 'hunt'));
   const flockNear = () => (game.swarmFlocks ?? []).some(f => f.birds.some(b => !b.dead
@@ -510,6 +523,8 @@ export function installBot({ speed, seed, dodge, shake, mimicAware, realtime, st
       mx += dx * w * 6;
       mz += dz * w * 6;
     }
+    const crowd = { x: mx, z: mz };
+    let wantedRange = 0;
     // The swarm mother (chapter 4) has three bodies: go for the nearest one still standing.
     let mother = null;
     let motherBest = Infinity;
@@ -574,6 +589,7 @@ export function installBot({ speed, seed, dodge, shake, mimicAware, realtime, st
       const pursuit = pursuerTiming ? mother?.pursuit : null;
       const humanRange = pursuit ? (pursuit.state === 'laying' ? pursuerNear : pursuerFar) : landHug ? 2.5 : bossRange;
       const desired = flood ? (flood.state === 'submerged' ? 0 : 4.5) : player.form === 'human' && mother ? humanRange : rootTarget ? rootRange : engaging ? styleEngage : 0;
+      wantedRange = desired;
       // The further the boss, the harder the bot heads back (up to 6x), so the crowd's push cannot carry it away.
       const chasePull = chase && mother ? Math.min(6, Math.max(1, (d - desired) / 6)) : 1;
       // A22: the open shell lasts only a few seconds, so rush in hard (the crowd's push would otherwise keep the bot out
@@ -599,6 +615,7 @@ export function installBot({ speed, seed, dodge, shake, mimicAware, realtime, st
       mx -= (p.x / radius) * 1.5;
       mz -= (p.z / radius) * 1.5;
     }
+    petalWatch.steered(crowd, { x: mx, z: mz }, wantedRange);
     const len = Math.hypot(mx, mz);
     if (len > 1e-3) input.setTouchMovement(mx / len, mz / len);
     else input.setTouchMovement(0, 0);
@@ -614,7 +631,7 @@ export function installBot({ speed, seed, dodge, shake, mimicAware, realtime, st
     const nearbyEggs = game.eggs.filter(egg => !egg.dead && !(mimicAware && egg.isMimic)
       && (egg.position.x - player.position.x) ** 2 + (egg.position.z - player.position.z) ** 2 < 225).length;
     const bosses = (game.bossEggs ?? []).filter(body => !body.dead);
-    const mother = bosses.find(body => body.shockwaveState === 'warning') ?? wantedPetal() ?? bosses.find(body => !body.swarmDown && (!game.getBossTargets || game.getBossTargets().includes(body))) ?? null;
+    const mother = bossBody();
     // Stay airborne until the released wave has finished travelling, not just through the warning.
     if (mother?.shockwaveState === 'warning') lastWarningAt = game.elapsed;
     const waveActive = mother?.shockwaveState === 'warning'
@@ -755,6 +772,8 @@ export function installBot({ speed, seed, dodge, shake, mimicAware, realtime, st
     if (game.state !== 'playing') return;
     if (game.enemies.length) wrapEnemyPrototype(game.enemies[0]);
     steer();
+    const takeOffBody = bossBody();
+    petalWatch.tick(dt, takeOffBody ? Math.hypot(takeOffBody.position.x - player.position.x, takeOffBody.position.z - player.position.z) : null);
     decide();
     if (player.form !== 'human') stats.birdSeconds += dt;
     if (player.form === 'bird') stats.airSeconds += dt;
@@ -1008,6 +1027,7 @@ export function summarize(game, stats) {
       ...game.lotusStats, broken: stats.lotus.petals.length, petals: stats.lotus.petals, landings: stats.lotus.landings,
       ...Object.fromEntries(['inhaleSeconds', 'inhaleBirdSeconds', 'biteZoneSeconds', 'openSeconds', 'openNearSeconds']
         .map(key => [key, Math.round(stats.lotus[key] * 10) / 10])),
+      watch: stats.petalWatch.summary(),
       inhaleDamage: Math.round(stats.damageBySource.lotusInhale ?? 0), shockwaveDamage: Math.round(stats.damageBySource.motherShockwave ?? 0)
     } : null,
     swarm: game.motherEgg?.swarm ? (() => {
@@ -1041,7 +1061,7 @@ export function summarize(game, stats) {
   };
 }
 
-export const botOptions = { speed, dodge, shake, mimicAware, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder };
+export const botOptions = { speed, dodge, shake, mimicAware, startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder, bossPick };
 
 if (import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) await main();
 async function main() {
@@ -1080,7 +1100,7 @@ try {
     await page.locator('[data-action="skip"]').click();
     if (await page.locator('#forecastStart').isVisible()) await page.locator('#forecastStart').click(); // 朝の孵化予報（Config.forecast.enabled）
     await page.waitForFunction(() => window.__botTest.game?.state === 'playing', null, { timeout: 60000 });
-    await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder });
+    await page.evaluate(installBot, { speed, seed: seedBase + run, dodge, shake, mimicAware, realtime: Boolean(recordDir), startAt, bossRange, chase, thirstDeny, fly, pursuerTiming, pursuerFar, pursuerNear, pursuerRush, crierHunt, crierSeek, crierTakeOff, style, styleFlee, styleEngage, styleEggSeek, rootHunt, rootSeek, rootRange, shellBurst, shellBurstRange, shellBurstHold, flock, flockSeek, flockWait, inhale, petalOrder, bossPick });
     const flashes = recordDir ? [await page.evaluate(flashScreen)] : [];
     await page.waitForFunction(() => Boolean(window.__botTest.game.outcome), null, { timeout: 15 * 60 * 1000, polling: 1000 });
     const result = await page.evaluate(summarize.toString().replace(/^function summarize/, '(function') + ')(window.__botTest.game, window.__botStats)');
@@ -1113,7 +1133,7 @@ try {
 const wins = results.filter(result => result.victory);
 const average = (list, key) => list.length ? Math.round(list.reduce((sum, item) => sum + (item[key] ?? 0), 0) / list.length * 10) / 10 : null;
 const report = {
-  date: new Date().toISOString(), characterId, stageId, speed, runs, dodge, shake, mimicAware, bossRange, chase, thirstDeny, fly, pursuerTiming, crierHunt, style, rootHunt, rootRange, shellBurst, flock, inhale, petalOrder, startAt, carry: carrySpec || null,
+  date: new Date().toISOString(), characterId, stageId, speed, runs, dodge, shake, mimicAware, bossRange, chase, thirstDeny, fly, pursuerTiming, crierHunt, style, rootHunt, rootRange, shellBurst, flock, inhale, petalOrder, bossPick, startAt, carry: carrySpec || null,
   winRate: wins.length / results.length,
   averageKillTime: average(wins, 'motherKilledAt'),
   averageDamage: average(results, 'damageTaken'),
@@ -1121,7 +1141,7 @@ const report = {
   deaths: results.filter(result => result.diedAt !== null).map(result => result.diedAt),
   results
 };
-const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-${style}` : ''}${rootHunt ? `-root${rootRange}` : ''}${shellBurst ? '-shellburst' : ''}${flock !== 'ignore' ? `-flock_${flock}` : ''}${inhale !== 'ignore' ? `-inhale_${inhale}` : ''}${petalOrder.length ? `-petal_${petalOrder.join('_')}` : ''}${carrySpec ? `-carry-${carrySpec.replace(/[^\w]+/g, '_')}` : ''}-${Date.now()}.json`;
+const file = `tmp/bot/bot-${characterId}-stage${stageId}${style !== 'keep' ? `-${style}` : ''}${rootHunt ? `-root${rootRange}` : ''}${shellBurst ? '-shellburst' : ''}${flock !== 'ignore' ? `-flock_${flock}` : ''}${inhale !== 'ignore' ? `-inhale_${inhale}` : ''}${petalOrder.length ? `-petal_${petalOrder.join('_')}` : ''}${bossPick !== 'first' ? `-boss_${bossPick}` : ''}${carrySpec ? `-carry-${carrySpec.replace(/[^\w]+/g, '_')}` : ''}-${Date.now()}.json`;
 await writeFile(file, JSON.stringify(report, null, 2));
 console.log(`winRate ${report.winRate}, avgKill ${report.averageKillTime ?? "-"}s, avgDamage ${report.averageDamage}, avgLevel ${report.averageLevel}, deaths ${JSON.stringify(report.deaths)}`);
 console.log(`saved ${file}`);

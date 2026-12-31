@@ -1,3 +1,5 @@
+import { createPetalWatch, pickBossBody } from './bot-petals.mjs';
+
 // Test page only. Re-seed at synchronous boundaries so loading assets and
 // rendering (Three.js UUIDs etc.) cannot advance the simulation's random stream.
 export function prepareBotGame(Game, seed) {
@@ -32,5 +34,6 @@ export function botSource(source, seed) {
     const randRange = (lo, hi) => lo + (hi-lo) * ((randomState = (Math.imul(randomState,1664525)+1013904223)>>>0) / 4294967296);`);
   return source + `\nwindow.__botSeed = ${seed === undefined ? 'window.__botSeed' : Number(seed)};
     (${prepareBotGame.toString()})(Game, window.__botSeed);
+    window.__botTools = { createPetalWatch: (${createPetalWatch.toString()}), pickBossBody: (${pickBossBody.toString()}) };
     window.__botTest = { get game() { return activeGame; }, input: appInput, Config };`;
 }

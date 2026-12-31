@@ -163,6 +163,16 @@ function nearestLand(from, maxRadius = mapRadius) {
   }
   return null;
 }
+// ボットが一番近い花弁の横（standoff）に着いたとき、「一覧の先頭の花弁」が離陸を決める距離（12）の外にあるか（A68、2026-12-31）。
+// ボットの --bossPick first は先頭の花弁との距離で飛ぶかを決めるので、外なら花弁の横にいても花弁のためには飛ばない。
+const standoff = 2.5;
+const takeOffRange = 12;
+function firstPetalTooFar(player, petals) {
+  const target = petals.reduce((a, b) => dist(player, a) <= dist(player, b) ? a : b);
+  const total = dist(player, target) || 1;
+  const stop = { x: target.x + (player.x - target.x) / total * standoff, z: target.z + (player.z - target.z) / total * standoff };
+  return dist(stop, petals[0]) >= takeOffRange;
+}
 function routes(player, petals) {
   const target = petals.reduce((a, b) => dist(player, a) <= dist(player, b) ? a : b);
   const straight = Math.max(0, dist(player, target) - travel.reach);
@@ -219,7 +229,7 @@ for (const [name, rule] of Object.entries(rules)) {
     patches.forEach((patch, index) => { if (dist(patch, spot.point) < dist(patches[island], spot.point)) island = index; });
     const detail = i < 300; // 広さを測るのは重いので、はじめの 300 回だけ
     rows.push({
-      island, distance: dist(player, spot.point), onLand: spot.onLand, ...routes(player, spot.petals),
+      island, distance: dist(player, spot.point), onLand: spot.onLand, ...routes(player, spot.petals), firstTooFar: firstPetalTooFar(player, spot.petals),
       land12: detail ? mean(spot.petals.map((petal) => landShare(petal, 12))) : null,
       land24: detail ? landShare(spot.point, Config.egg.motherShockwaveRange) : null,
       trapped: detail ? trappedShare(spot.point) : null
@@ -232,4 +242,5 @@ for (const [name, rule] of Object.entries(rules)) {
   console.log(`  花弁のまわり 12 の陸 ${share(pick('land12'))}、核のまわり 24（衝撃波の届く範囲）の陸 ${share(pick('land24'))}、衝撃波を避けられない場所 ${share(pick('trapped'))}`);
   console.log(`  歩き: ${spread(pick('walk'))} 秒、着いた所が水 ${share(pick('walkEndsInWater'))}`);
   console.log(`  陸から飛ぶ: ${spread(pick('fly'))} 秒、残り MP ${spread(pick('mpLeft'), 0)}、途中で MP 切れ ${share(pick('outOfMp'))}、出発が水の中 ${share(pick('startsInWater'))}`);
+  console.log(`  花弁の横に着いたとき、先頭の花弁が離陸の距離 ${takeOffRange} の外: ${share(pick('firstTooFar'))}`);
 }
