@@ -27,6 +27,7 @@ import {
 import { pickCryHatchEggs } from './crier.js';
 import { PlayerTrail, trailMarkLifetime } from './footprints.js';
 import { ObjectPool } from './object-pool.js';
+import { dodgesShockwave, shockwaveDodgedText, shockwaveDodgeWord } from './shockwave-dodge.js';
 import { buildWaveTimes, pacingPhase } from './pacing.js';
 import { createRefillLimiter, takeRefillToken, tickRefillLimiter } from './refillLimit.js';
 import { canHatchRootsuckerAt } from './rootsuckerHatch.js';
@@ -545,6 +546,9 @@ class Game {
     this.pursuerStats = { lays: 0, eggs: 0, closedHits: 0, clanks: 0 };
     this.pursuerClosedHintShown = false;
     this.pursuerClankAt = -Infinity;
+    // ?fishDodge=0 で、水の中の魚形態が衝撃波を避けられない前の決まり（A13）に戻す
+    const fishDodgeFromUrl = new URLSearchParams(window.location.search).get('fishDodge');
+    if (fishDodgeFromUrl !== null) Config.egg.fishDodgesShockwave = fishDodgeFromUrl !== '0';
     // ?shellClank=0 で、追い手の閉じた殻の手応え（A50）を止めて前の灰色の火花だけに戻す
     const shellClankFromUrl = new URLSearchParams(window.location.search).get('shellClank');
     if (shellClankFromUrl !== null) Config.boss.pursuer.closedHitFeedback = shellClankFromUrl !== '0';
@@ -1898,7 +1902,8 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
     let best = null;
     let bestDistance = -Infinity;
     // 2026-11-16: on a water map, a boss that does not live in the water (chapter 5's thirst mother) stands on land, so that the
-    // player can step out of the water and dodge its shockwave in bird form (in the water a transform gives fish form).
+    // player can step out of the water and dodge its shockwave in bird form (in the water a transform gives fish form,
+    // which dodges it too since A13, 2027-01-01; Config.egg.fishDodgesShockwave).
     const wantsLand = this.isWaterStage && !wantsWater;
     for (let i = 0; i < (wantsWater || wantsLand ? 80 : 20); i++) {
       const point = randomPointInCircle(Config.map.radius - 8, Config.map.radius * 0.58);
@@ -3064,7 +3069,7 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
   }
 
   // The outline marks how far the ground wave reaches (seen from the wide bird camera); a ring at the
-  // player's feet closes to nothing when the wave fires, shown only while a human-form player is in range.
+  // player's feet closes to nothing when the wave fires, shown only while a player it would hit is in range.
   spawnMotherShockwaveTimingRings(position, range, duration) {
     const segments = Config.performance.effectSegments * 2;
     const edgeMaterial = new THREE.MeshBasicMaterial({
@@ -3093,7 +3098,7 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
         const t = clamp(1 - effect.life / effect.duration, 0, 1);
         const fadeIn = Math.min(1, t / 0.12);
         edgeMaterial.opacity = (0.5 + Math.sin(t * Math.PI * 12) * 0.25) * fadeIn;
-        const threatened = player && !player.dead && player.form !== 'bird'
+        const threatened = player && !player.dead && !dodgesShockwave(player.form)
           && horizontalDistanceSq(position, player.position) <= range * range;
         closing.visible = threatened;
         if (!threatened) return;
@@ -3152,9 +3157,9 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
         if (radius < distance) return;
         resolved = true;
         this.playSfx('motherImpact', { volume: 0.94, cooldown: 0.4 });
-        if (player.form === 'bird') {
-          this.spawnRingEffect(player.position, 3.2, 0xffd5d8, 0.72, 0.34);
-          this.showMessage('\u9ce5\u5f62\u614b\uff1a\u885d\u6483\u6ce2\u7121\u52b9', 1.1);
+        if (dodgesShockwave(player.form)) {
+          this.spawnRingEffect(player.position, 3.2, player.form === 'fish' ? 0x9fe8ff : 0xffd5d8, 0.72, 0.34);
+          this.showMessage(shockwaveDodgedText(player.form), 1.1);
           return;
         }
         player.takeDamage(damage * player.shockwaveDamageScale, { ignoreInvincibility: true });
@@ -3581,8 +3586,8 @@ transformed.xz = mat2(cos(padTurn), -sin(padTurn), sin(padTurn), cos(padTurn)) *
       this.spawnBurstEffect(petal.lotus.core.position, 9, 0xffe066);
       this.playSfx('motherCharge', { volume: 0.85, cooldown: 0.3 });
       this.showMessage(cfg.inhaleEnabled
-        ? '白蓮の核が開いた！ 衝撃波と吸い込みが交互に来る\n衝撃波は鳥形態、吸い込みは人間形態でしのぐ'
-        : '白蓮の核が開いた！ 今のうちに攻撃しよう\n衝撃波は鳥形態でかわす', 3.6, MessagePriority.important);
+        ? `白蓮の核が開いた！ 衝撃波と吸い込みが交互に来る\n衝撃波は${shockwaveDodgeWord()}、吸い込みは人間形態でしのぐ`
+        : `白蓮の核が開いた！ 今のうちに攻撃しよう\n衝撃波は${shockwaveDodgeWord()}でかわす`, 3.6, MessagePriority.important);
     } else if (broken < cfg.openAfterPetals) {
       this.showMessage(`花弁を壊した（${broken}/${cfg.openAfterPetals}）`, 1.6);
     }

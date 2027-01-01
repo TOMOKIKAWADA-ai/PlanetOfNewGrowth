@@ -3,6 +3,7 @@
 // （ringScale は足元の輪の大きさ）。アニメのある体は動きに合わせて idle・walk・attack などを流す（src/entities.js の Egg）。
 // 新しいボスは docs/enemy-boss-design.md の表に沿って、ここに1種ずつ足す。
 import { Config } from './config.js';
+import { shockwaveDodgeWord } from './shockwave-dodge.js';
 
 export const BOSS_TYPES = Object.freeze({
   // 第1章のボス。一定の間隔で地面を走る衝撃波を出す。鳥形態なら当たらない。
@@ -90,12 +91,12 @@ export const BOSS_TYPES = Object.freeze({
   }),
   // 最終章のボス（E15 の第1・第2段階）。核の周りに6枚の花弁（体は母卵を小さくしたもの）。
   // 第1段階: 核は閉じていて狙えない。花弁はそれぞれ、それまでの章の新種を産み続ける。
-  // 第2段階: 花弁を openAfterPetals 枚壊すと核が開き、衝撃波（鳥で避ける）を出す。inhaleEnabled なら吸い込み（人間で離れる）と交互。
+  // 第2段階: 花弁を openAfterPetals 枚壊すと核が開き、衝撃波（陸は鳥、水の中は魚で避ける）を出す。inhaleEnabled なら吸い込み（人間で離れる）と交互。
   whiteLotusCore: Object.freeze({
     id: 'whiteLotusCore',
-    guide: `花弁を${Config.boss.whiteLotusCore.openAfterPetals}枚壊して核を開き、衝撃波は鳥で回避`,
+    guide: `花弁を${Config.boss.whiteLotusCore.openAfterPetals}枚壊して核を開き、衝撃波は${shockwaveDodgeWord()}で回避`,
     name: '白蓮の核',
-    forecast: '6枚の花弁が敵を産む。花弁を壊すと核が開く。核の衝撃波は鳥形態で避ける',
+    forecast: '6枚の花弁が敵を産む。花弁を壊すと核が開く。核の衝撃波は陸なら鳥形態、水の中なら魚形態で避ける',
     spawnCount: 1 + Config.boss.whiteLotusCore.petalCount,
     update(egg, dt) {
       updateLotusMember(egg, dt);

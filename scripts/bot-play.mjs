@@ -36,7 +36,7 @@ const stageId = Number(args.stage ?? 1);
 // Simulation steps of 1/30 s per animation frame. Only the simulated time is measured; FPS is the real rAF rate.
 const speed = Number(args.speed ?? 4);
 const seedBase = Number(args.seed ?? 1);
-// --dodge 0 disables switching to bird form during the mother egg's shockwave warning (to compare with older runs).
+// --dodge 0 disables transforming (bird on land, fish in the water) during the mother egg's shockwave warning (to compare with older runs).
 const dodge = args.dodge !== '0';
 // --shake 0 keeps the bot from transforming to shake off a hand's grab (E11), to compare.
 const shake = args.shake !== '0';
@@ -599,10 +599,10 @@ export function installBot({ speed, seed, dodge, shake, mimicAware, realtime, st
       mx += (dx / d) * pull;
       mz += (dz / d) * pull;
     }
-    // A shockwave is coming while in the water: a transform there gives fish form, which cannot dodge, so head for the
-    // boss (it stands on land on water maps) to get out of the water first.
+    // A shockwave is coming while in the water. Since A13 (2027-01-01) fish form dodges it, so decide() just dives.
+    // With ?fishDodge=0 it cannot, so head for the boss (it stands on land on water maps) to get out of the water first.
     const warner = (game.bossEggs ?? []).find(body => !body.dead && body.shockwaveState === 'warning');
-    if (dodge && warner && game.isWaterStage && game.isWaterPosition(p)) {
+    if (dodge && !Config.egg.fishDodgesShockwave && warner && game.isWaterStage && game.isWaterPosition(p)) {
       const dx = warner.position.x - p.x;
       const dz = warner.position.z - p.z;
       const d = Math.hypot(dx, dz) || 1;

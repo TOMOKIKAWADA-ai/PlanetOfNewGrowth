@@ -6,6 +6,7 @@ import { getBossName } from './bosses.js';
 import { xpBarState } from './reward-feedback.js';
 import { resultRows } from './run-stats.js';
 import { MessagePriority, MessageSlot } from './message-slot.js';
+import { shockwaveHint } from './shockwave-dodge.js';
 
 function messagePriorityEnabled() {
   const fromUrl = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('messagePriority');
@@ -313,7 +314,9 @@ export class Hud {
   }
 
   showBossWarning(seconds, form = 'human') {
-    const hint = form === 'bird' ? '\u98db\u3093\u3067\u3044\u308c\u3070\u5730\u3092\u9019\u3046\u6ce2\u306f\u5c4a\u304b\u306a\u3044' : '\u9ce5\u5f62\u614b\u3067\u98db\u3079\u3070\u304b\u308f\u305b\u308b';
+    const player = this.game?.player;
+    const inWater = Boolean(player && this.game.isWaterPosition?.(player.position));
+    const hint = shockwaveHint(form, inWater);
     this.showMessage(`WARNING\n${this.bossWarningName()}\u306e\u885d\u6483\u6ce2\n${hint}`, seconds, MessagePriority.warning, 'boss-warning');
   }
 

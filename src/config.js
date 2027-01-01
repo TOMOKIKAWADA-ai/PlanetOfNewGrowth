@@ -627,6 +627,9 @@ export const Config = {
     motherShockwaveDamage: 68,
     // Warning cues for dodging by bird form: an outline at the exact range and a ring closing in until impact.
     motherShockwaveTimingRing: true,
+    // 2027-01-01 A13（自分で決めた）: 水の中で魚形態になっていれば、ボスの衝撃波は当たらない（陸の鳥形態と同じ）。
+    // false か ?fishDodge=0 で、前のとおり鳥形態だけが避けられる
+    fishDodgesShockwave: true,
     // 骨のない母卵（母卵・渇きの母の繭）の拍動。ふだんはゆっくり縮んで膨らみ、技の溜め（衝撃波の予告・卵を吸う間）は
     // 速く大きくなる。衝撃波を放つ瞬間は大きく膨らむ（releaseSwell）。rate は 1 秒あたりの拍数、amount は縮む割合。
     motherBeat: { rate: 0.9, chargeRate: 3.6, amount: 0.035, chargeAmount: 0.1, releaseSwell: 0.16 },
