@@ -1678,6 +1678,7 @@ export class Player {
         this.diveStart.y = this.visualHeight;
         this.diveEnd.copy(this.diveTarget.position);
         this.diveEnd.y = 0.75;
+        this.playDiveSfx('birdDive', 0.6);
       }
     } else if (this.diveState === 'dive') {
       this.diveTimer -= dt;
@@ -1718,6 +1719,11 @@ export class Player {
     this.diveCooldown = Config.player.birdDiveCooldown;
   }
 
+  // 急降下の音（B2-3）。落ちる風切り・卵を飲みこむ音・ボスへの体当たり。Config.audio.diveSfx: false で無音に戻る
+  playDiveSfx(name, volume) {
+    if (Config.audio.newSfx && Config.audio.diveSfx) this.game.playSfx(name, { volume });
+  }
+
   // 卵を食べたとき（鳥の急降下・魚の噛みつき）の回復。卵が割れたときの回復は main.js の onEggDestroyed
   feedOnEgg(mpRatio = Config.player.feedMpRatio) {
     this.hp = clamp(this.hp + this.maxHp * Config.player.feedHpRatio * this.eggHealScale, 0, this.maxHp);
@@ -1727,7 +1733,12 @@ export class Player {
   resolveDiveHit() {
     if (!this.diveTarget || this.diveTarget.dead) return;
     if (this.diveTarget.isMother) {
-      this.diveTarget.takeDamage(this.birdMotherDiveDamage, 'birdDive');
+      const boss = this.diveTarget;
+      // 閉じた殻や潜っているボスには弾かれた音・案内が別にあり、とどめは割れる音が鳴るので、まともに入った一撃だけ鳴らす
+      const solid = (boss.bossType?.damageScale?.(boss) ?? 1) >= 1;
+      const hpBefore = boss.hp;
+      boss.takeDamage(this.birdMotherDiveDamage, 'birdDive');
+      if (solid && !boss.dead && boss.hp > 0 && boss.hp < hpBefore) this.playDiveSfx('diveHit', 0.85);
     } else if (this.diveTarget.type === 'shadow') {
       this.diveTarget.takeDamage(this.birdDiveDamage * Config.enemy.shadow.diveDamageScale, this.position, true);
     } else if (this.diveTarget.type === 'crier') {
@@ -1739,6 +1750,7 @@ export class Player {
     } else {
       this.diveTarget.takeDamage(Math.max(this.birdDiveDamage, this.diveTarget.hp + 10), 'birdDive');
       this.feedOnEgg();
+      this.playDiveSfx('birdGulp', 0.7);
     }
     this.game.spawnDiveImpact(this.position);
     this.game.shake = Math.max(this.game.shake, 0.3);

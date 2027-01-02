@@ -32,6 +32,7 @@ const FILE_ROLES = {
   fish_bite: 'action', shell_crack: 'action', swarm_rise: 'big', swarmbird_alert: 'action',
   egg_hatch: 'frequent', boss_warning: 'big', time_warning: 'action',
   shell_clank: 'frequent', // 2026-12-05 the pursuer's closed shell (A50, B2-1)
+  bird_dive: 'action', bird_gulp: 'action', dive_hit: 'action', // 2027-01-02 the bird's dive (B2-3)
   burst_pre: 'big', burst_fire: 'big', burst_spread: 'big', tsukimi_burst: 'big', kiichigo_burst: 'big',
   level_up: 'big', mother_charge: 'big', mother_release: 'big', mother_impact: 'big',
   // 2026-11-29 enemy death cries (Magnific / ElevenLabs). They play on top of enemy_die, so they stay quiet.

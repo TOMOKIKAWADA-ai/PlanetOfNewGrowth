@@ -803,3 +803,18 @@ Blender 5.1 で手作り（`scripts/blender/build_xp_orb.py`）。画像や3Dの
 | えっ、あの、最後に、大きなマザーエッグが出てきて、それを…… | ツキミ 1601 | 3 本とも一致。371Hz で手本に最も近い（慌てた声）。動画では時間切れで切れる |
 | 時間切れ。 | アカメ 2602 | 正しく聞き取られたのはこの 1 本だけ |
 | 続きは、ゲームで！ | キイチゴ 3603 | 一致。ほかは前後に余分な音か、声が低い |
+
+## 2027-01-02 鳥の急降下の音（B2-3）
+ツール: Stable Audio 3 Small-SFX（steps 8、CFG 1.0）。`scripts/assets/stable-audio-batch.py` で 6 つのプロンプト × 4 シード（11・23・37・51）、各 2 秒、計 24 本（読み込み込み 1 分 44 秒、GPU 最大 2.13 GB）。候補・`jobs.json`・見比べ `grid.png`: `assets_src/sfx/2027-01-02/`（git 対象外）。ゲームの音量で重ねた絵: `docs/devlog/img/2027-01-02-dive-sfx-spectrum.png`。耳での確認はまだ。
+
+| ファイル | 元（シード、切り出し） | プロンプト | 採用 |
+|---|---|---|---|
+| `assets/audio/sfx/bird_dive.wav`（0.4 秒） | bird_dive_a_s37（0.13〜0.53 秒） | A single fast air whoosh, a bird of prey diving past | 採用: 風の山が 1 回で、着地（0.28 秒後）の少し前に来る。a_s23 は山が 2 回 |
+| — | bird_dive_b 4 本 | One quick swoosh, large wings cutting through the wind | 不採用: 重心 72〜114 Hz と低く、小さいスピーカーでは聞こえにくい |
+| `assets/audio/sfx/bird_gulp.wav`（0.63 秒、うち頭の 0.2 秒は無音） | bird_feed_b_s11（0.17〜0.60 秒） | A creature swallowing, one short wet gulp | 採用: 音程が上がる「ごくん」が 1 回。割れる音のあとに聞こえるよう頭に無音を足した |
+| — | bird_feed_a 4 本 | A single wet crunchy bite, a beak cracking a soft egg and a quick gulp | 不採用: 小さく、割れる音と同じ性質 |
+| `assets/audio/sfx/dive_hit.wav`（0.45 秒） | dive_hit_b_s23（0〜0.45 秒） | One punchy low impact hit, a dull deep thump | 採用: 1 回だけで振り切れなし。b の 4 本で中音（150〜500 Hz）が最も多い |
+| — | dive_hit_a 4 本 | A single heavy thud, a body slamming into a thick organic shell | 不採用: 4 本とも振り切れが少しある（0.02〜0.15%） |
+
+後処理: FFmpeg で切り出し、短いフェード。`normalize-sfx.mjs` に 3 つとも `action` で足して流した（-15・-15・-16.7 LUFS）。ほかの音のファイルは変わっていない。
+組み込み: `src/entities.js` の `playDiveSfx`。`Config.audio.diveSfx: true`。false か `?diveSfx=0`（または `Config.audio.newSfx: false`）で前の無音に戻る。

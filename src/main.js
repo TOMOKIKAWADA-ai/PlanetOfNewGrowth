@@ -168,6 +168,9 @@ const SFX_FILES = {
   timeWarning: 'time_warning',
   swarmbirdAlert: 'swarmbird_alert',
   shellClank: 'shell_clank',
+  birdDive: 'bird_dive',
+  birdGulp: 'bird_gulp',
+  diveHit: 'dive_hit',
   menuCursor: 'menu_cursor',
   textAdvance: 'text_advance',
   // Enemy death cries by family (2026-11-29, Magnific / ElevenLabs). src/enemyCries.js maps enemy types to these.
@@ -555,6 +558,9 @@ class Game {
     // ?shellClankSfx=0 で、閉じた殻の音を専用の shell_clank（B2-1、2026-12-05）から前の仮の音に戻す
     const shellClankSfxFromUrl = new URLSearchParams(window.location.search).get('shellClankSfx');
     if (shellClankSfxFromUrl !== null) Config.boss.pursuer.dedicatedClankSfx = shellClankSfxFromUrl !== '0';
+    // ?diveSfx=0 で、鳥の急降下の音（B2-3、2027-01-02）を止めて前の無音に戻す
+    const diveSfxFromUrl = new URLSearchParams(window.location.search).get('diveSfx');
+    if (diveSfxFromUrl !== null) Config.audio.diveSfx = diveSfxFromUrl !== '0';
     this.floodgateHintShown = false;
     this.floodgateImmuneHintTimer = 0;
     this.floodgateStats = { bites: 0, surfaces: 0, streams: 0, tadpoles: 0 };

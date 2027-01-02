@@ -185,6 +185,9 @@ export const Config = {
     // A soft click when the menu cursor moves (gamepad, Tab / arrow keys) and when the story turns a page
     // (2026-11-24; false = silent, as before). Needs newSfx too.
     menuSfx: true,
+    // The bird's dive (B2-3, 2027-01-02): a whoosh as it drops, a gulp after an egg cracks, a thump on a boss that takes
+    // the full hit. false or ?diveSfx=0 = silent, as before (only the egg's crack). Needs newSfx too.
+    diveSfx: true,
     // An egg's hatching is heard only within this distance of the player.
     eggHatchSfxRange: 24,
     // Seconds left on the clock when the time warning sounds, if the boss still stands (0 = never).
